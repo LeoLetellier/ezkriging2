@@ -1,0 +1,3010 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="gruvbox">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E{Z} Kriging II — Centre Kriging</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='8' r='5' fill='%23f0a500'/%3E%3Ccircle cx='32' cy='56' r='5' fill='%23f0a500'/%3E%3Ccircle cx='8' cy='32' r='5' fill='%23f0a500'/%3E%3Ccircle cx='56' cy='32' r='5' fill='%23f0a500'/%3E%3Ccircle cx='32' cy='32' r='22' fill='none' stroke='%230f766e' stroke-width='3'/%3E%3Ctext x='32' y='33' text-anchor='middle' dominant-baseline='central' font-family='Georgia,serif' font-size='18' font-weight='700' fill='%230f766e'%3EE%7BZ%7D%3C/text%3E%3C/svg%3E">
+<script>
+  // Apply the saved colour theme before first paint; the default is Gruvbox.
+  try {
+    var THEME_IDS = ["gruvbox", "nord", "catppuccin", "dracula"];
+    var savedState = JSON.parse(localStorage.getItem("ez-kriging-studio-v2") || "null");
+    var savedTheme = savedState && savedState.theme;
+    document.documentElement.dataset.theme = THEME_IDS.indexOf(savedTheme) >= 0 ? savedTheme : "gruvbox";
+  } catch (e) {
+    document.documentElement.dataset.theme = "gruvbox";
+  }
+</script>
+<style>
+  :root,html[data-theme="gruvbox"]{
+    --bg:#1d2021;
+    --topbar:rgba(29,32,33,.9);
+    --panel:#282828;
+    --panel-2:#32302f;
+    --panel-3:#3c3836;
+    --line:#3c3836;
+    --line-strong:#504945;
+    --text:#ebdbb2;
+    --text-2:#d5c4a1;
+    --muted:#a89984;
+    --accent:#8ec07c;
+    --accent-2:#b8bb26;
+    --accent-3:#fabd2f;
+    --purple:#d3869b;
+    --green:#b8bb26;
+    --green-soft:rgba(184,187,38,.14);
+    --red:#fb4934;
+    --red-soft:rgba(251,73,52,.13);
+    --amber:#fabd2f;
+    --amber-soft:rgba(250,189,47,.12);
+    --sample:#83a598;
+    --plot-bg:#1d2021;
+    --plot-border:#504945;
+    --grid:rgba(235,219,178,.07);
+    --grid-strong:rgba(235,219,178,.15);
+    --point-stroke:#282828;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 14px 32px -22px rgba(0,0,0,.8);
+    --shadow-2:0 20px 50px -26px rgba(0,0,0,.9);
+    --radius:16px;
+    --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
+    --mono:"Cascadia Code","SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  html[data-theme="nord"]{
+    --bg:#2e3440;
+    --topbar:rgba(46,52,64,.9);
+    --panel:#3b4252;
+    --panel-2:#434c5e;
+    --panel-3:#4c566a;
+    --line:#434c5e;
+    --line-strong:#4c566a;
+    --text:#eceff4;
+    --text-2:#e5e9f0;
+    --muted:#a3adc1;
+    --accent:#88c0d0;
+    --accent-2:#8fbcbb;
+    --accent-3:#ebcb8b;
+    --purple:#b48ead;
+    --green:#a3be8c;
+    --green-soft:rgba(163,190,140,.14);
+    --red:#bf616a;
+    --red-soft:rgba(191,97,106,.14);
+    --amber:#ebcb8b;
+    --amber-soft:rgba(235,203,139,.12);
+    --sample:#81a1c1;
+    --plot-bg:#2e3440;
+    --plot-border:#4c566a;
+    --grid:rgba(236,239,244,.07);
+    --grid-strong:rgba(236,239,244,.15);
+    --point-stroke:#3b4252;
+    --shadow:0 1px 2px rgba(0,0,0,.24), 0 14px 32px -22px rgba(0,0,0,.7);
+    --shadow-2:0 20px 50px -26px rgba(0,0,0,.8);
+  }
+  html[data-theme="catppuccin"]{
+    --bg:#11111b;
+    --topbar:rgba(17,17,27,.9);
+    --panel:#181825;
+    --panel-2:#1e1e2e;
+    --panel-3:#313244;
+    --line:#313244;
+    --line-strong:#45475a;
+    --text:#cdd6f4;
+    --text-2:#bac2de;
+    --muted:#a6adc8;
+    --accent:#94e2d5;
+    --accent-2:#89dceb;
+    --accent-3:#f9e2af;
+    --purple:#cba6f7;
+    --green:#a6e3a1;
+    --green-soft:rgba(166,227,161,.14);
+    --red:#f38ba8;
+    --red-soft:rgba(243,139,168,.14);
+    --amber:#f9e2af;
+    --amber-soft:rgba(249,226,175,.12);
+    --sample:#89b4fa;
+    --plot-bg:#11111b;
+    --plot-border:#45475a;
+    --grid:rgba(205,214,244,.07);
+    --grid-strong:rgba(205,214,244,.15);
+    --point-stroke:#181825;
+    --shadow:0 1px 2px rgba(0,0,0,.32), 0 14px 32px -22px rgba(0,0,0,.85);
+    --shadow-2:0 20px 50px -26px rgba(0,0,0,.95);
+  }
+  html[data-theme="dracula"]{
+    --bg:#191a21;
+    --topbar:rgba(25,26,33,.9);
+    --panel:#282a36;
+    --panel-2:#2f3240;
+    --panel-3:#44475a;
+    --line:#44475a;
+    --line-strong:#6272a4;
+    --text:#f8f8f2;
+    --text-2:#e2e2dc;
+    --muted:#a2a4b3;
+    --accent:#8be9fd;
+    --accent-2:#50fa7b;
+    --accent-3:#f1fa8c;
+    --purple:#bd93f9;
+    --green:#50fa7b;
+    --green-soft:rgba(80,250,123,.13);
+    --red:#ff5555;
+    --red-soft:rgba(255,85,85,.13);
+    --amber:#f1fa8c;
+    --amber-soft:rgba(241,250,140,.1);
+    --sample:#ff79c6;
+    --plot-bg:#21222c;
+    --plot-border:#44475a;
+    --grid:rgba(248,248,242,.07);
+    --grid-strong:rgba(248,248,242,.15);
+    --point-stroke:#282a36;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 14px 32px -22px rgba(0,0,0,.8);
+    --shadow-2:0 20px 50px -26px rgba(0,0,0,.9);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family:var(--font);
+    color:var(--text);
+    background:
+      radial-gradient(1100px 650px at 8% -12%, color-mix(in srgb, var(--accent) 14%, transparent), transparent 62%),
+      radial-gradient(900px 600px at 104% -8%, color-mix(in srgb, var(--accent-3) 10%, transparent), transparent 58%),
+      var(--bg);
+    -webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;
+    overflow:hidden;
+  }
+  h1,h2,h3,p{margin:0}
+  button,input,select{font:inherit;color:inherit}
+  button{cursor:pointer}
+  button:disabled{cursor:not-allowed;opacity:.45}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+  *{scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:var(--line-strong);border:2px solid transparent;background-clip:content-box;border-radius:99px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  .topbar{
+    height:64px;display:flex;align-items:center;justify-content:space-between;gap:16px;
+    padding:0 20px;border-bottom:1px solid var(--line);
+    background:var(--topbar);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    position:relative;z-index:30;
+  }
+  .brand{display:flex;align-items:center;gap:12px;min-width:0}
+  .brand-mark{
+    width:44px;height:44px;border-radius:13px;flex:0 0 auto;display:block;overflow:visible;
+    background:transparent;
+  }
+  .brand-mark svg{display:block;width:100%;height:100%}
+  .brand-text{min-width:0}
+  .brand-title{display:flex;align-items:center;gap:8px;font-weight:750;font-size:16px;letter-spacing:-.025em;white-space:nowrap}
+  .brand-sub{font-size:11px;color:var(--muted);margin-top:2px;white-space:nowrap}
+  .version-pill{
+    font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;
+    padding:3px 7px;border-radius:999px;color:var(--accent);
+    background:color-mix(in srgb,var(--accent) 10%,transparent);
+    border:1px solid color-mix(in srgb,var(--accent) 22%,transparent);
+  }
+  .top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .icon-btn{
+    width:34px;height:34px;border:1px solid var(--line);border-radius:10px;
+    background:var(--panel-2);display:grid;place-items:center;color:var(--text-2);
+    transition:.18s;
+  }
+  .icon-btn:hover{border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+  .icon-btn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .theme-picker{
+    display:flex;align-items:center;gap:5px;height:34px;padding:0 8px 0 9px;
+    border:1px solid var(--line);border-radius:10px;background:var(--panel-2);
+    color:var(--text-2);transition:.18s;
+  }
+  .theme-picker:hover{border-color:var(--accent);color:var(--accent)}
+  .theme-picker svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  .theme-picker .select{
+    border:0;background-color:transparent;padding:0 22px 0 0;height:100%;
+    font-size:11px;font-weight:650;color:inherit;
+  }
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;
+    border:1px solid var(--line-strong);background:var(--panel-2);color:var(--text-2);
+    border-radius:10px;padding:7px 11px;font-size:12px;font-weight:600;
+    transition:.18s;white-space:nowrap;
+  }
+  .btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent);transform:translateY(-1px)}
+  .btn:active:not(:disabled){transform:translateY(0)}
+  .btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}
+  .btn.compact{padding:5px 8px;font-size:11px;border-radius:8px}
+  .btn.primary{border:0;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 8px 18px -12px var(--accent)}
+  .btn.primary:hover:not(:disabled){color:#fff;box-shadow:0 12px 24px -12px var(--accent)}
+  .btn.ghost{background:transparent;border-color:transparent;color:var(--muted)}
+  .btn.ghost:hover:not(:disabled){background:var(--panel-2);border-color:var(--line)}
+  .btn.wide{width:100%}
+  .btn.link{padding:0;border:0;background:transparent;color:var(--accent);font-size:11px;font-weight:650}
+  .btn.link:hover{text-decoration:underline;transform:none}
+
+  .app{
+    height:calc(100vh - 64px);display:grid;
+    grid-template-columns:330px minmax(0,1fr) 380px;
+    gap:14px;padding:14px 18px 18px;max-width:1800px;margin:0 auto;
+  }
+  .col{min-height:0;display:flex;flex-direction:column;gap:14px;overflow-y:auto;padding-right:2px}
+  .col.left > .card,.col.right > .card{flex:0 0 auto}
+  .col.center{
+    min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1fr);
+    gap:14px;overflow:hidden;padding-right:0;
+  }
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
+    box-shadow:var(--shadow);min-width:0;
+  }
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:14px 16px 0}
+  .card-title{font-size:13.5px;font-weight:750;letter-spacing:-.015em;line-height:1.3}
+  .card-sub{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.35}
+  .card-body{padding:12px 16px 16px}
+  .count-badge{
+    display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:22px;padding:0 7px;
+    border-radius:999px;background:var(--panel-2);border:1px solid var(--line);
+    color:var(--text-2);font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums;
+  }
+  .chip{
+    display:inline-flex;align-items:center;gap:4px;padding:3px 7px;border-radius:999px;
+    background:var(--panel-2);border:1px solid var(--line);color:var(--text-2);
+    font-size:10px;font-weight:650;white-space:nowrap;
+  }
+  .badge{display:inline-flex;align-items:center;justify-content:center;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:750;white-space:nowrap;border:1px solid transparent}
+  .badge.neutral{background:var(--panel-2);border-color:var(--line);color:var(--muted)}
+  .badge.good{background:var(--green-soft);color:var(--green);border-color:color-mix(in srgb,var(--green) 22%,transparent)}
+  .badge.warn{background:var(--amber-soft);color:var(--amber);border-color:color-mix(in srgb,var(--amber) 22%,transparent)}
+  .badge.bad{background:var(--red-soft);color:var(--red);border-color:color-mix(in srgb,var(--red) 22%,transparent)}
+  .hint{font-size:10.5px;color:var(--muted);line-height:1.45}
+
+  .data-card{display:flex;flex-direction:column;min-height:0}
+  .col.left > .data-card{flex:1 1 auto}
+  .data-card .card-body{display:flex;flex-direction:column;flex:1;min-height:0}
+  .data-card .table-wrap{flex:1;max-height:none;min-height:110px}
+  .stat-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:10px}
+  .stat-cell{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:7px 8px;min-width:0}
+  .stat-cell .k{font-size:8.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:700}
+  .stat-cell .v{font-size:11.5px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mini-actions{display:flex;gap:6px;margin-bottom:9px;flex-wrap:wrap}
+  .mini-actions .btn{flex:1}
+  .select{
+    appearance:none;
+    background:var(--panel-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237b8494' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;
+    border:1px solid var(--line-strong);border-radius:9px;padding:7px 28px 7px 9px;
+    font-size:11.5px;font-weight:600;color:var(--text-2);cursor:pointer;
+  }
+  .select:hover{border-color:var(--accent)}
+  .select.compact{padding-top:5px;padding-bottom:5px;font-size:11px}
+  .table-wrap{max-height:236px;overflow:auto;border:1px solid var(--line);border-radius:11px;background:var(--panel)}
+  .data-table{width:100%;border-collapse:separate;border-spacing:0;font-size:11px}
+  .data-table th{
+    position:sticky;top:0;z-index:2;background:var(--panel-2);
+    color:var(--muted);font-size:8.5px;text-transform:uppercase;letter-spacing:.09em;font-weight:750;
+    text-align:right;padding:7px 7px;border-bottom:1px solid var(--line);
+  }
+  .data-table th:first-child{text-align:center}
+  .data-table th:last-child{width:28px}
+  .data-table td{padding:2px 5px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+  .data-table tr:last-child td{border-bottom:0}
+  .data-table tr:hover td{background:color-mix(in srgb,var(--accent) 4%,transparent)}
+  .data-table td.idx{text-align:center;color:var(--muted);font-size:9.5px;font-weight:700;width:25px;font-variant-numeric:tabular-nums}
+  .data-table td input{
+    width:100%;min-width:42px;border:0;background:transparent;padding:2px 2px;text-align:right;
+    font-size:11px;font-variant-numeric:tabular-nums;border-radius:5px;
+  }
+  .data-table td input:hover{background:var(--panel-2)}
+  .data-table td input:focus{background:var(--panel-2);outline:1.5px solid var(--accent);outline-offset:0}
+  .data-table .del{
+    width:20px;height:20px;border:0;background:transparent;border-radius:6px;color:var(--muted);
+    font-size:15px;line-height:1;display:grid;place-items:center;opacity:.4;transition:.15s;
+  }
+  .data-table tr:hover .del{opacity:1}
+  .data-table .del:hover{background:var(--red-soft);color:var(--red)}
+  .table-empty{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;
+    padding:20px 10px;text-align:center;color:var(--muted);font-size:10.5px;line-height:1.55;
+  }
+  .table-empty b{color:var(--text-2)}
+  .table-empty.hidden{display:none}
+  .data-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;flex-wrap:wrap}
+
+  .control-label{font-size:9.5px;font-weight:750;letter-spacing:.11em;text-transform:uppercase;color:var(--muted);margin:11px 0 5px}
+  .control-label:first-child{margin-top:0}
+  .segment{display:flex;gap:2px;padding:3px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px}
+  .segment button{flex:1;border:0;background:transparent;border-radius:7px;padding:6px 7px;color:var(--muted);font-size:11px;font-weight:650;transition:.16s}
+  .segment button:hover{color:var(--text)}
+  .segment button.active{background:var(--panel-3);color:var(--accent);box-shadow:0 1px 4px rgba(0,0,0,.22)}
+  .block-settings{display:flex;flex-direction:column;gap:7px;margin-top:8px}
+  .slider-control{margin-top:2px}
+  .slider-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+  .slider-label{font-size:10.5px;color:var(--text-2);font-weight:650}
+  .inline-value{
+    display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:20px;padding:0 6px;
+    border-radius:6px;background:var(--panel-2);border:1px solid var(--line);
+    font-size:10px;font-weight:750;color:var(--text);font-variant-numeric:tabular-nums;
+  }
+  input[type="range"]{
+    --pct:50%;
+    -webkit-appearance:none;appearance:none;width:100%;height:5px;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent) 0 var(--pct),var(--line) var(--pct) 100%);
+    outline:none;margin:0;cursor:pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance:none;appearance:none;width:14px;height:14px;border-radius:50%;
+    background:var(--panel);border:2px solid var(--accent);
+    box-shadow:0 1px 4px rgba(15,23,42,.24);transition:transform .14s,box-shadow .14s;
+  }
+  input[type="range"]:hover::-webkit-slider-thumb{transform:scale(1.13);box-shadow:0 2px 8px rgba(15,118,110,.3)}
+  input[type="range"]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--accent);box-shadow:0 1px 4px rgba(15,23,42,.24)}
+  input[type="range"]:disabled{opacity:.42;cursor:not-allowed}
+  .target-line{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px;padding-top:10px;border-top:1px solid var(--line)}
+  .target-line .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);font-weight:750}
+  .target-line .v{font-size:10.5px;font-weight:700;color:var(--text);font-variant-numeric:tabular-nums}
+  .kriging-note{margin-top:11px;padding:8px 9px;border-radius:9px;border:1px solid var(--line);background:var(--panel-2);font-size:10px;line-height:1.45;color:var(--muted)}
+
+  /* Centre workspace */
+  .map-card,.variogram-card{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .map-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+  .map-title-group{min-width:0}
+  .map-wrap{position:relative;flex:1;min-height:0;background:var(--panel);overflow:hidden}
+  #mapCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+  .map-empty{
+    position:absolute;z-index:5;top:12px;left:50%;transform:translateX(-50%);
+    display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;
+    padding:7px 12px;border:1px solid var(--line);border-radius:10px;
+    background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(8px);
+    color:var(--muted);font-size:11.5px;line-height:1.4;pointer-events:none;
+    box-shadow:0 8px 24px -18px rgba(15,23,42,.5);max-width:calc(100% - 30px);
+  }
+  .map-empty strong{color:var(--text-2);font-size:12px;font-weight:750}
+  .map-empty small{font-size:9.5px;color:var(--muted)}
+  .map-empty.hidden{display:none}
+  .map-tooltip{
+    position:absolute;z-index:6;pointer-events:none;opacity:0;transform:translate(10px,-50%);
+    padding:6px 8px;border-radius:8px;border:1px solid var(--line);
+    background:var(--panel);color:var(--text-2);font-size:10px;line-height:1.4;
+    box-shadow:0 12px 30px -18px rgba(15,23,42,.7);max-width:240px;transition:opacity .12s;
+  }
+  .map-tooltip.visible{opacity:1}
+  .map-tooltip b{color:var(--text);font-weight:700}
+  .map-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+    padding:7px 14px 8px;border-top:1px solid var(--line);background:var(--panel);
+    font-size:9.5px;color:var(--muted);line-height:1.35;
+  }
+  .map-foot b{color:var(--text-2);font-weight:700}
+  .range-readout{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .vario-head-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .vario-head-actions .select{max-width:160px}
+  .aniso-seg{display:flex;padding:2px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px}
+  .aniso-seg button{border:0;background:transparent;color:var(--muted);font-size:9.5px;font-weight:750;padding:4px 7px;border-radius:6px;transition:.15s;white-space:nowrap}
+  .aniso-seg button:hover{color:var(--text)}
+  .aniso-seg button.active{background:var(--panel-3);color:var(--accent);box-shadow:0 1px 3px rgba(0,0,0,.22)}
+  .vario-body{
+    display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;
+    padding:10px 14px 0;flex:1;min-height:0;
+  }
+  .vario-chart-wrap{
+    position:relative;min-height:0;border:1px solid var(--line);border-radius:11px;
+    background:var(--panel-2);overflow:hidden;
+  }
+  #varioCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:default}
+  .vario-side{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0}
+  #angleDial{width:76px;height:76px;border:1px solid var(--line);border-radius:50%;background:var(--panel-2);cursor:grab;touch-action:none}
+  #angleDial:active{cursor:grabbing}
+  .angle-line{display:flex;align-items:center;gap:4px;font-size:9px;font-weight:700;color:var(--muted)}
+  .angle-input{width:48px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);padding:2px 4px;font-size:9.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+  .vario-foot{
+    display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+    padding:8px 14px 9px;border-top:1px solid var(--line);
+  }
+  .vario-legend{display:flex;align-items:center;gap:10px;font-size:9px;color:var(--muted);white-space:nowrap}
+  .major-key::before,.minor-key::before{content:"";display:inline-block;width:12px;height:2px;border-radius:2px;margin-right:4px;vertical-align:3px;background:var(--accent)}
+  .minor-key::before{background:var(--purple);height:0;border-top:2px dashed var(--purple);border-radius:0}
+  .datavar-key::before{content:"";display:inline-block;width:12px;height:0;border-top:2px dashed var(--accent-2);margin-right:4px;vertical-align:3px}
+  .vario-inputs{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .vario-inputs label{display:flex;align-items:center;gap:3px;font-size:8.5px;font-weight:750;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+  .vario-inputs input{
+    width:48px;border:1px solid var(--line);border-radius:6px;background:var(--panel-2);
+    padding:2px 4px;font-size:9.5px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;
+  }
+  .vario-inputs input:focus,.angle-input:focus{outline:1.5px solid var(--accent);border-color:transparent}
+
+  /* Results */
+  .result-hero{
+    border:0;color:#fff;overflow:hidden;position:relative;
+    background:
+      radial-gradient(520px 220px at 95% -10%, rgba(255,255,255,.24), transparent 66%),
+      radial-gradient(360px 260px at -5% 120%, color-mix(in srgb,var(--accent-3) 38%,transparent), transparent 60%),
+      linear-gradient(135deg,
+        color-mix(in srgb,var(--accent) 30%,#0b0d10) 0%,
+        color-mix(in srgb,var(--accent) 62%,#0b0d10) 55%,
+        color-mix(in srgb,var(--accent-2) 52%,#0b0d10) 100%);
+    box-shadow:0 18px 40px -24px color-mix(in srgb,var(--accent) 65%,transparent);
+  }
+  .result-hero::after{
+    content:"";position:absolute;width:200px;height:200px;border-radius:50%;right:-80px;top:-100px;
+    border:34px solid rgba(255,255,255,.06);pointer-events:none;
+  }
+  .hero-inner{padding:16px 17px 14px;position:relative;z-index:1}
+  .hero-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:7px}
+  .hero-kicker{font-size:9.5px;font-weight:750;text-transform:uppercase;letter-spacing:.13em;color:rgba(255,255,255,.7)}
+  .hero-support{padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.16);font-size:9px;font-weight:700;letter-spacing:.02em;color:#fff;white-space:nowrap}
+  .hero-value{font-size:46px;line-height:1;font-weight:780;letter-spacing:-.045em;font-variant-numeric:tabular-nums;text-shadow:0 4px 18px rgba(0,0,0,.15);min-height:46px}
+  .hero-ci{font-size:10.5px;color:rgba(255,255,255,.78);margin-top:7px;font-variant-numeric:tabular-nums}
+  .hero-coords{font-size:9.5px;color:rgba(255,255,255,.58);margin-top:3px;font-variant-numeric:tabular-nums}
+  .hero-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:11px}
+  .hero-chips .chip{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.14);color:rgba(255,255,255,.9)}
+  .hero-stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
+  .hero-stat{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:7px 9px}
+  .hero-stat .k{font-size:8.5px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.62);font-weight:700}
+  .hero-stat .v{font-size:13px;font-weight:750;margin-top:2px;font-variant-numeric:tabular-nums}
+
+  .weights-list{display:flex;flex-direction:column;gap:6px;max-height:238px;overflow-y:auto;padding-right:2px}
+  .weight-row{display:flex;align-items:center;gap:7px;min-width:0}
+  .weight-id{font-size:9px;font-weight:750;color:var(--muted);width:24px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+  .weight-track{position:relative;height:8px;flex:1;min-width:0;background:var(--panel-2);border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+  .weight-zero{position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:var(--line-strong);z-index:2}
+  .weight-bar{position:absolute;top:1px;bottom:1px;border-radius:99px;min-width:1px;transition:width .25s,left .25s}
+  .weight-bar.pos{background:linear-gradient(90deg,var(--accent),var(--accent-2))}
+  .weight-bar.neg{background:linear-gradient(90deg,#f87171,var(--red))}
+  .weight-row.mean-weight .weight-id{width:30px;color:var(--accent-3);font-weight:800;letter-spacing:.02em}
+  .weight-row.mean-weight .weight-bar.pos{background:linear-gradient(90deg,var(--accent-3),#0284c7)}
+  .weight-val{width:48px;text-align:right;font-size:10px;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums;flex:0 0 auto}
+  .empty{font-size:10.5px;color:var(--muted);padding:10px 6px;text-align:center;border:1px dashed var(--line-strong);border-radius:9px}
+
+  .diag-table{width:100%;border-collapse:collapse;font-size:10.5px}
+  .diag-table tr{border-bottom:1px solid var(--line)}
+  .diag-table tr:last-child{border-bottom:0}
+  .diag-table td{padding:6px 0;vertical-align:top}
+  .diag-table td:first-child{color:var(--muted);padding-right:10px;line-height:1.35}
+  .diag-table td:last-child{text-align:right;color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .info{
+    display:inline-grid;place-items:center;width:12px;height:12px;margin-left:3px;border-radius:50%;
+    font-size:8px;font-weight:800;color:var(--muted);border:1px solid var(--line-strong);cursor:help;vertical-align:1px;
+  }
+
+  dialog{border:0;padding:0;border-radius:18px;background:var(--panel);color:var(--text);width:min(900px,calc(100vw - 28px));max-height:calc(100vh - 32px);box-shadow:var(--shadow-2);overflow:hidden}
+  dialog::backdrop{background:rgba(2,6,23,.58);backdrop-filter:blur(4px)}
+  .dialog-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line)}
+  .dialog-title{font-size:16px;font-weight:780;letter-spacing:-.025em}
+  .dialog-sub{font-size:11px;color:var(--muted);margin-top:2px}
+  .dialog-close{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:var(--panel-2);display:grid;place-items:center;color:var(--muted)}
+  .dialog-close:hover{color:var(--red);border-color:var(--red)}
+  .dialog-body{padding:16px 18px 18px;overflow:auto;max-height:calc(100vh - 150px)}
+  .dialog-body h3{font-size:12px;font-weight:750;margin:16px 0 6px}
+  .dialog-body h3:first-child{margin-top:0}
+  .dialog-body p,.dialog-body li{font-size:11.5px;line-height:1.55;color:var(--text-2)}
+  .dialog-body ul{padding-left:18px;margin:6px 0}
+  .dialog-body code{font-family:var(--mono);font-size:10.5px;background:var(--panel-2);border:1px solid var(--line);padding:1px 4px;border-radius:4px}
+  .guide-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .guide-box{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:12px 13px}
+  .guide-box h3{margin-top:0}
+  .kbd{display:inline-block;font-family:var(--mono);font-size:9.5px;padding:1px 4px;border:1px solid var(--line-strong);border-bottom-width:2px;border-radius:4px;background:var(--panel)}
+  .var-list{display:grid;gap:7px}
+  .var-item{display:grid;grid-template-columns:145px 1fr;gap:10px;font-size:10.5px;line-height:1.45;border-bottom:1px solid var(--line);padding-bottom:7px}
+  .var-item:last-child{border-bottom:0;padding-bottom:0}
+  .var-item b{color:var(--text);font-weight:700}
+  .var-item span{color:var(--muted)}
+  .credits{font-size:10px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:14px;line-height:1.5}
+
+  .math-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);padding:10px}
+  .math-system{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:10px 0}
+  .math-block{min-width:0}
+  .math-block-title{font-size:9px;font-weight:750;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+  .math-block-title.lhs{color:var(--accent)}
+  .math-block-title.rhs{color:var(--accent-3)}
+  .math-block-caption{font-size:9px;color:var(--muted);margin-top:4px;line-height:1.4;max-width:360px}
+  .math-table{border-collapse:collapse;font-family:var(--mono);font-size:10px;margin:0 auto}
+  .math-rhs{margin-left:0;margin-right:0}
+  .math-table th,.math-table td{padding:4px 7px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  .math-table th{color:var(--muted);font-weight:600;font-size:9px}
+  .math-table td{color:var(--text-2);font-variant-numeric:tabular-nums}
+  .math-table .constraint{color:var(--accent);font-weight:700}
+  .equation{font-family:var(--mono);font-size:11px;line-height:1.6;color:var(--text-2);background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:9px 11px;margin:9px 0;white-space:pre-wrap}
+  .math-cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(150px,.6fr);gap:14px;align-items:start}
+  .math-vector{font-family:var(--mono);font-size:10px;border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--panel-2);line-height:1.6;color:var(--text-2);white-space:pre-wrap}
+
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);
+    background:color-mix(in srgb,var(--panel-3) 82%,#000);color:var(--text);border:1px solid var(--line-strong);
+    padding:9px 14px;border-radius:11px;font-size:11.5px;font-weight:600;
+    box-shadow:0 18px 40px -14px rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:.24s;z-index:100;
+    max-width:min(420px,calc(100vw - 30px));text-align:center;
+  }
+  .toast.visible{opacity:1;transform:translate(-50%,0)}
+  .toast.error{background:color-mix(in srgb,var(--red) 28%,#140808);border-color:color-mix(in srgb,var(--red) 50%,transparent)}
+  .toast.success{background:color-mix(in srgb,var(--accent) 42%,#0b0d10);border-color:color-mix(in srgb,var(--accent) 55%,transparent)}
+
+  @media (max-width:1320px){
+    .app{grid-template-columns:318px minmax(0,1fr) 348px;gap:12px;padding:12px 14px 16px}
+    .brand-sub{display:none}
+    .hero-value{font-size:40px}
+  }
+  @media (max-width:1120px){
+    body{overflow:auto}
+    .app{height:auto;grid-template-columns:300px minmax(0,1fr);align-items:start}
+    .col.left > .data-card{flex:0 0 auto}
+    .data-card .card-body{display:block;flex:none}
+    .data-card .table-wrap{flex:none;max-height:236px;min-height:0}
+    .col.center{overflow:visible;align-self:start;grid-template-rows:repeat(2,clamp(370px,46vh,560px))}
+    .col.right{grid-column:1 / -1;display:grid;grid-template-columns:1fr 1fr;align-items:start;overflow:visible}
+    .col.right .result-hero{grid-column:1 / -1}
+    .col.right .card{height:auto}
+  }
+  @media (max-width:820px){
+    .app{grid-template-columns:1fr}
+    .col.left,.col.center,.col.right{grid-column:1}
+    .col.center{grid-template-rows:repeat(2,clamp(350px,45vh,500px))}
+    .col.right{grid-template-columns:1fr}
+    .col.right .result-hero{grid-column:auto}
+    .guide-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:720px){
+    .topbar{height:auto;min-height:60px;padding:9px 12px;flex-wrap:wrap}
+    .top-actions .btn span{display:none}
+    .top-actions .btn{padding:7px}
+    .app{padding:10px;gap:10px}
+    .map-head{padding:10px 12px}
+    .vario-body{grid-template-columns:minmax(0,1fr) 78px;padding-left:10px;padding-right:10px}
+    #angleDial{width:64px;height:64px}
+    .vario-foot{padding-left:10px;padding-right:10px}
+    .hero-value{font-size:42px}
+    .var-item{grid-template-columns:1fr}
+    .var-item span{margin-top:-4px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{transition:none!important;animation:none!important}
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="32" cy="8" r="4.8" fill="var(--sample)"/>
+        <circle cx="32" cy="56" r="4.8" fill="var(--sample)"/>
+        <circle cx="8" cy="32" r="4.8" fill="var(--sample)"/>
+        <circle cx="56" cy="32" r="4.8" fill="var(--sample)"/>
+        <circle cx="32" cy="32" r="22.5" fill="none" stroke="var(--accent)" stroke-width="2.7"/>
+        <text x="32" y="32.8" text-anchor="middle" dominant-baseline="central" fill="var(--text)"
+              font-family="Georgia, 'Times New Roman', serif" font-size="17" font-weight="700"
+              letter-spacing="-0.3">E{Z}</text>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <div class="brand-title">E{Z} Kriging <span class="version-pill">II</span></div>
+      <div class="brand-sub">One fixed estimate point · model variogram · anisotropy</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button class="btn ghost" id="helpBtn" title="How to use this app">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.8 9.2a2.3 2.3 0 0 1 4.4.8c0 1.5-2.2 1.8-2.2 3.3"/><path d="M12 17h.01"/></svg>
+      <span>Guide</span>
+    </button>
+    <button class="btn ghost" id="resetBtn" title="Reset the application">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+      <span>Reset</span>
+    </button>
+    <label class="theme-picker" title="Colour theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1.4a2.4 2.4 0 0 0 0-4.8H12a2.1 2.1 0 0 1 0-4.2h5.1A3.4 3.4 0 0 0 20.5 8.6 8.6 8.6 0 0 0 12 3Z"/><circle cx="7.3" cy="10.7" r=".9" fill="currentColor" stroke="none"/><circle cx="10" cy="7.4" r=".9" fill="currentColor" stroke="none"/><circle cx="14.3" cy="7.2" r=".9" fill="currentColor" stroke="none"/></svg>
+      <select class="select" id="themeSelect" aria-label="Colour theme">
+        <option value="gruvbox">Gruvbox</option>
+        <option value="nord">Nord</option>
+        <option value="catppuccin">Catppuccin</option>
+        <option value="dracula">Dracula</option>
+      </select>
+    </label>
+  </div>
+</header>
+
+<main class="app">
+  <!-- LEFT -->
+  <aside class="col left">
+    <section class="card data-card">
+      <div class="card-head">
+        <div><div class="card-title">Data configuration</div><div class="card-sub">Samples retained for the centre estimate</div></div>
+        <span class="count-badge" id="sampleCount">0</span>
+      </div>
+      <div class="card-body">
+        <div class="stat-strip">
+          <div class="stat-cell"><div class="k">Mean</div><div class="v" id="dataMean">—</div></div>
+          <div class="stat-cell"><div class="k">Variance</div><div class="v" id="dataVariance">—</div></div>
+          <div class="stat-cell"><div class="k">Z range</div><div class="v" id="dataRange">—</div></div>
+        </div>
+        <div class="mini-actions">
+          <button class="btn compact" id="clearBtn" title="Remove all samples">
+            <svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>
+            Clear
+          </button>
+          <button class="btn compact" id="exportDataBtn">CSV</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>X</th><th>Y</th><th>Z</th><th></th></tr></thead>
+            <tbody id="dataTableBody"></tbody>
+          </table>
+          <div class="table-empty" id="tableEmpty"><b>No samples yet.</b><br>Left-click the map to add one.</div>
+        </div>
+        <div class="data-foot">
+          <span class="hint" id="dataHint">Left-click add · drag to move · right-click remove · values editable.</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div><div class="card-title">Kriging settings</div><div class="card-sub">Estimator and support</div></div>
+        <span class="badge neutral" id="krigingBadge">Point</span>
+      </div>
+      <div class="card-body">
+        <div class="control-label">Estimator</div>
+        <div class="segment" id="typeSeg">
+          <button type="button" data-value="OK" class="active" title="Ordinary kriging">Ordinary</button>
+          <button type="button" data-value="SK" title="Simple kriging">Simple</button>
+        </div>
+        <div class="control-label">Support</div>
+        <div class="segment" id="supportSeg">
+          <button type="button" data-value="point" class="active">Point</button>
+          <button type="button" data-value="block">Block</button>
+        </div>
+        <div class="block-settings" id="blockRow">
+          <div class="slider-control">
+            <div class="slider-head">
+              <span class="slider-label">Block size X</span>
+              <span class="inline-value" id="blockXValue">10</span>
+            </div>
+            <input id="blockXSlider" type="range" min="1" max="100" step="1" value="10" aria-label="Block size X">
+          </div>
+          <div class="slider-control">
+            <div class="slider-head">
+              <span class="slider-label">Block size Y</span>
+              <span class="inline-value" id="blockYValue">10</span>
+            </div>
+            <input id="blockYSlider" type="range" min="1" max="100" step="1" value="10" aria-label="Block size Y">
+          </div>
+          <div class="slider-control">
+            <div class="slider-head">
+              <span class="slider-label">Discretization</span>
+              <span class="inline-value" id="blockDiscValue">3 × 3</span>
+            </div>
+            <input id="blockDiscSlider" type="range" min="1" max="9" step="1" value="3" aria-label="Block discretization points per axis">
+          </div>
+        </div>
+
+        <div class="target-line">
+          <span class="k">Estimate point</span>
+          <span class="v" id="targetReadout">Centre</span>
+        </div>
+
+        <div class="kriging-note" id="krigingNote">All samples are retained in the kriging system. There is no search neighbourhood.</div>
+      </div>
+    </section>
+  </aside>
+
+  <!-- CENTRE -->
+  <section class="col center">
+    <div class="card map-card">
+      <div class="map-head">
+        <div class="map-title-group">
+          <div class="card-title">Centre estimate</div>
+          <div class="card-sub" id="mapSub">No samples yet · left-click to add</div>
+        </div>
+        <span class="chip" id="mapChip">Fixed centre</span>
+      </div>
+      <div class="map-wrap" id="mapWrap">
+        <canvas id="mapCanvas" aria-label="Sample map. Left-click to add samples, drag a sample to move it, right-click a sample to remove it."></canvas>
+        <div class="map-empty" id="mapEmpty"><strong>Left-click to add a sample</strong><small>Right-click a sample to remove it</small></div>
+        <div class="map-tooltip" id="mapTooltip"></div>
+      </div>
+      <div class="map-foot">
+        <span><b>Left-click</b> add · <b>drag</b> to move · <b>right-click</b> remove · edit Z in the table</span>
+        <span class="range-readout" id="rangeReadout">Range ellipse —</span>
+      </div>
+    </div>
+
+    <div class="card variogram-card">
+      <div class="card-head">
+        <div><div class="card-title">Variogram model</div><div class="card-sub" id="varioSub">Drag the handles to set nugget, sill and range.</div></div>
+        <div class="vario-head-actions">
+          <select class="select compact" id="modelSelect" aria-label="Variogram model">
+            <option value="spherical">Spherical</option>
+            <option value="exponential">Exponential</option>
+            <option value="gaussian">Gaussian</option>
+            <option value="linear">Linear</option>
+          </select>
+          <div class="aniso-seg" id="anisoSeg" role="group" aria-label="Anisotropy mode">
+            <button type="button" data-mode="iso" class="active">Isotropic</button>
+            <button type="button" data-mode="aniso">Anisotropic</button>
+          </div>
+        </div>
+      </div>
+      <div class="vario-body">
+        <div class="vario-chart-wrap"><canvas id="varioCanvas" aria-label="Variogram model with draggable handles"></canvas></div>
+        <div class="vario-side">
+          <canvas id="angleDial" aria-label="Drag to rotate the anisotropy direction"></canvas>
+          <div class="angle-line"><span>angle</span><input class="angle-input" id="angleInput" type="number" min="0" max="180" step="1" value="0" aria-label="Anisotropy angle in degrees"><span>°</span></div>
+          <div class="hint" id="angleHint" style="font-size:8.5px;text-align:center">drag to<br>rotate</div>
+        </div>
+      </div>
+      <div class="vario-foot">
+        <div class="vario-legend"><span class="major-key">Major</span><span class="minor-key">Minor</span><span class="datavar-key">Data variance</span></div>
+        <div class="vario-inputs">
+          <label>c<sub>0</sub><input id="nuggetInput" type="number" step="0.1" min="0" aria-label="Nugget"></label>
+          <label>sill<input id="sillInput" type="number" step="0.1" min="0" aria-label="Total sill"></label>
+          <label>a<input id="rangeInput" type="number" step="0.1" min="0.01" aria-label="Major range"></label>
+          <label>&rho;<input id="ratioInput" type="number" step="0.01" min="0.05" max="1" aria-label="Anisotropy ratio"></label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT -->
+  <aside class="col right">
+    <section class="card result-hero">
+      <div class="hero-inner">
+        <div class="hero-head"><span class="hero-kicker" id="heroKicker">Centre estimate Z*</span><span class="hero-support" id="heroSupport">Point</span></div>
+        <div class="hero-value" id="heroEstimate">—</div>
+        <div class="hero-ci" id="heroCI">Add samples to estimate the centre.</div>
+        <div class="hero-coords" id="heroCoords">Target —</div>
+        <div class="hero-chips" id="heroChips"></div>
+        <div class="hero-stats">
+          <div class="hero-stat"><div class="k">Kriging variance</div><div class="v" id="statVariance">—</div></div>
+          <div class="hero-stat"><div class="k">Std. error</div><div class="v" id="statStd">—</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div><div class="card-title">Kriging weights</div><div class="card-sub" id="weightsSummary">All samples in the system</div></div>
+        <span class="count-badge" id="weightsCount">0</span>
+      </div>
+      <div class="card-body"><div class="weights-list" id="weightsList"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div><div class="card-title">Advanced variables</div><div class="card-sub">Diagnostics at the centre</div></div>
+        <button class="btn compact" id="mathBtn" title="Show the kriging system for the centre">
+          <svg viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg>
+          Math
+        </button>
+      </div>
+      <div class="card-body"><table class="diag-table"><tbody id="diagBody"></tbody></table></div>
+    </section>
+
+  </aside>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<dialog id="helpDialog">
+  <div class="dialog-head">
+    <div><div class="dialog-title">How to use E{Z} Kriging II</div><div class="dialog-sub">A fixed-centre, model-only variogram edition</div></div>
+    <button class="dialog-close" data-close="helpDialog" aria-label="Close">×</button>
+  </div>
+  <div class="dialog-body">
+    <div class="guide-grid">
+      <div class="guide-box">
+        <h3>Quick start</h3>
+        <ul>
+          <li>The estimate point is always the centre of the map. It never moves.</li>
+          <li><b>Left-click</b> the map to add a sample. <b>Drag</b> a sample to move it. <b>Right-click</b> a sample to remove it.</li>
+          <li>Edit the added Z values in the data table. All samples are retained in the kriging system.</li>
+          <li>Drag the variogram handles: nugget, sill, major range and minor range.</li>
+          <li>Drag the dial to rotate the anisotropy direction. The map shows the resulting range ellipse.</li>
+          <li>Choose <b>Block</b> support to see the block outline, adjust its X/Y sizes and set the block discretization.</li>
+        </ul>
+      </div>
+      <div class="guide-box">
+        <h3>Kriging types</h3>
+        <ul>
+          <li><b>Ordinary kriging (OK)</b> estimates a local mean; the weights sum to one.</li>
+          <li><b>Simple kriging (SK)</b> uses the sample mean automatically; weights are unconstrained.</li>
+          <li><b>Point support</b> estimates the centre point. <b>Block support</b> estimates the average over a rectangular block centred on the map centre, with independent X/Y sizes and an <code>N × N</code> discretization grid.</li>
+          <li>Every sample is used. There is no search radius or maximum-neighbour limit.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Model-only variogram</h3>
+    <p>The experimental variogram is intentionally omitted. The chart shows the selected model only. The nugget handle sits on the vertical axis, the sill handle is at the right end of the sill line, and the range handles are the circles on the curve shoulders. Their labels <code>a</code> and <code>a·ρ</code> sit at the top of the corresponding guides. In <b>Isotropic</b> mode there is a single range handle. Switching to <b>Anisotropic</b> automatically makes the minor range half the major range and shows the second curve and handle.</p>
+    <p>The dashed data-variance line is a fixed reference computed from the sample values. It does not move when the sill is dragged. By default the sill follows the sample variance; once you drag or edit the sill it becomes manual and is no longer overwritten when the data changes. Changing the sill updates the kriging variance. If the centre coincides exactly with a sample, ordinary point kriging has zero variance at that sample regardless of the sill.</p>
+    <div class="equation">γ(h) = c₀ + (c − c₀) · f(h / a)
+Spherical:   f = 1.5r − 0.5r³,  r ≤ 1
+Exponential: f = 1 − exp(−3r)
+Gaussian:    f = 1 − exp(−3r²)
+Linear:      f = min(r, 1)
+r = h / a</div>
+
+    <h3>Block discretization</h3>
+    <p>Block kriging discretizes the rectangle into an <code>N × N</code> grid. The map displays these points, and the block covariance and sample-to-block covariance are averaged over them. Increase the discretization for a more accurate block integral.</p>
+
+    <h3>Anisotropy</h3>
+    <p>Geometric anisotropy uses a major range <code>a</code>, a minor range <code>a·ρ</code> and an orientation <code>θ</code>. For a lag vector with components <code>u</code> along the major axis and <code>v</code> along the minor axis, the model is evaluated at:</p>
+    <div class="equation">h* = √(u² + (v / ρ)²)
+u =  Δx·cos θ + Δy·sin θ
+v = −Δx·sin θ + Δy·cos θ</div>
+    <p>The map draws the practical-range ellipse with semi-axes <code>a</code> and <code>a·ρ</code>, rotated by <code>θ</code>. In <b>Isotropic</b> mode it is a circle and the angle dial is disabled. Choose <b>Anisotropic</b> to enable the dial and the second range handle; if the model was isotropic, the minor range is set to <code>0.5·a</code> automatically.</p>
+
+    <h3>Advanced variables</h3>
+    <div class="var-list">
+      <div class="var-item"><b>Variance of Z*</b><span>Variance of the estimated value itself: <code>wᵀCw</code>.</span></div>
+      <div class="var-item"><b>Number of neighbours</b><span>All retained samples are used, so this equals the sample count.</span></div>
+      <div class="var-item"><b>Mean distance</b><span>Average Euclidean distance from the centre to all samples.</span></div>
+      <div class="var-item"><b>Sum of weights</b><span>Weights sum to 1 for ordinary kriging.</span></div>
+      <div class="var-item"><b>Sum of positive weights</b><span>Sum of only the positive kriging weights.</span></div>
+      <div class="var-item"><b>Weight of the mean</b><span>Simple kriging only: the weight assigned to the known mean, <code>1 − Σw</code>.</span></div>
+      <div class="var-item"><b>Lagrange parameter</b><span>The signed multiplier of the unbiasedness constraint (ordinary kriging only).</span></div>
+      <div class="var-item"><b>Covariance of Z|Z*</b><span>Covariance between the true value and its estimate: <code>wᵀc₀</code>.</span></div>
+      <div class="var-item"><b>Correlation of Z|Z*</b><span>Coefficient of correlation between the true value and its estimate.</span></div>
+      <div class="var-item"><b>Slope of Z|Z*</b><span>Slope of the regression of the true value on the estimate.</span></div>
+      <div class="var-item"><b>Covariance of Z1*|Z*</b><span>In the univariate case this equals the variance of Z*.</span></div>
+      <div class="var-item"><b>Kriging efficiency</b><span>Block kriging only: <code>(BV − KV) / BV</code>, with BV = Cvv and KV = kriging variance.</span></div>
+    </div>
+
+    <div class="credits">
+      Inspired by <b>E{Z}-Kriging: Exploring the World of Ordinary Kriging</b> by Dennis J. J. Walvoort (Wageningen University &amp; Research, version 0.2, MIT licence). This modern single-file implementation is an independent educational adaptation.
+    </div>
+  </div>
+</dialog>
+
+<dialog id="mathDialog">
+  <div class="dialog-head">
+    <div><div class="dialog-title">The kriging system</div><div class="dialog-sub" id="mathSub">Centre estimate</div></div>
+    <button class="dialog-close" data-close="mathDialog" aria-label="Close">×</button>
+  </div>
+  <div class="dialog-body" id="mathContent"></div>
+</dialog>
+
+<script>
+(() => {
+"use strict";
+
+/* ------------------------------------------------------------------ */
+/* Utilities                                                          */
+/* ------------------------------------------------------------------ */
+
+const STORAGE_KEY = "ez-kriging-studio-v2";
+const THEME_IDS = ["gruvbox", "nord", "catppuccin", "dracula"];
+const THEME_LABELS = { gruvbox: "Gruvbox", nord: "Nord", catppuccin: "Catppuccin", dracula: "Dracula" };
+const MODEL_KINDS = ["spherical", "exponential", "gaussian", "linear"];
+const DEFAULT_WORLD = { xmin: 0, xmax: 100, ymin: 0, ymax: 100 };
+const MODEL_DEFAULTS = { kind: "spherical", nugget: 0, sill: 100, range: 30, ratio: 1, angle: 0 };
+const FONT_STACK = (getComputedStyle(document.documentElement).getPropertyValue("--font") || "system-ui").trim() || "system-ui";
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const dist2d = (ax, ay, bx, by) => Math.hypot(ax - bx, ay - by);
+const deepClone = (o) => JSON.parse(JSON.stringify(o));
+
+function meanOf(a) {
+  if (!a.length) return 0;
+  let s = 0;
+  for (const v of a) s += v;
+  return s / a.length;
+}
+function varianceOf(a) {
+  if (a.length < 2) return 0;
+  const m = meanOf(a);
+  let s = 0;
+  for (const v of a) s += (v - m) * (v - m);
+  return s / (a.length - 1);
+}
+function stdOf(a) { return Math.sqrt(Math.max(0, varianceOf(a))); }
+
+function fmt(v, digits = 2) {
+  if (!Number.isFinite(v)) return "—";
+  const av = Math.abs(v);
+  if (av !== 0 && (av < 1e-4 || av >= 1e7)) return v.toExponential(2);
+  if (av >= 10000) return v.toLocaleString(undefined, { maximumFractionDigits: 0 });
+  return v.toLocaleString(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+function fmtSigned(v, digits = 2) {
+  if (!Number.isFinite(v)) return "—";
+  return (v > 0 ? "+" : "") + fmt(v, digits);
+}
+function fmtTick(v, step) {
+  if (!Number.isFinite(v)) return "";
+  const decimals = step >= 1 ? 0 : Math.min(4, Math.max(1, Math.ceil(-Math.log10(step))));
+  return v.toLocaleString(undefined, { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+}
+function roundTo(v, step) {
+  if (!Number.isFinite(v) || !Number.isFinite(step) || step <= 0) return v;
+  return Number((Math.round(v / step) * step).toFixed(8));
+}
+function niceStep(raw, round = false) {
+  if (!(raw > 0)) return 1;
+  const exp = Math.floor(Math.log10(raw));
+  const f = raw / Math.pow(10, exp);
+  let nf;
+  if (round) {
+    if (f < 1.5) nf = 1; else if (f < 3) nf = 2; else if (f < 7) nf = 5; else nf = 10;
+  } else {
+    if (f <= 1) nf = 1; else if (f <= 2) nf = 2; else if (f <= 5) nf = 5; else nf = 10;
+  }
+  return nf * Math.pow(10, exp);
+}
+function niceTicks(min, max, count = 5) {
+  if (!Number.isFinite(min) || !Number.isFinite(max)) return [];
+  if (max <= min) return [min];
+  const step = niceStep((max - min) / Math.max(1, count - 1), true);
+  const first = Math.ceil(min / step) * step;
+  const ticks = [];
+  for (let v = first; v <= max + step * 1e-7; v += step) ticks.push(v);
+  if (!ticks.length) ticks.push(min);
+  return ticks;
+}
+function hexToRgb(hex) {
+  let h = hex.replace("#", "");
+  if (h.length === 3) h = h.split("").map(c => c + c).join("");
+  return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+}
+function withAlpha(color, alpha) {
+  const c = String(color || "").trim();
+  if (/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c)) {
+    const [r, g, b] = hexToRgb(c);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+  const rgb = c.match(/^rgba?\((.*)\)$/i);
+  if (rgb) {
+    const parts = rgb[1].split(",").slice(0, 3).map(s => s.trim());
+    return `rgba(${parts.join(",")},${alpha})`;
+  }
+  return c;
+}
+let themeColorCache = null;
+function themeColors() {
+  if (themeColorCache && themeColorCache.theme === state.theme) return themeColorCache.colors;
+  const cs = getComputedStyle(document.documentElement);
+  const v = (name, fallback) => cs.getPropertyValue(name).trim() || fallback;
+  const colors = {
+    panel: v("--panel", "#282828"),
+    plotBg: v("--plot-bg", "#1d2021"),
+    plotBorder: v("--plot-border", "#504945"),
+    grid: v("--grid", "rgba(235,219,178,.07)"),
+    gridStrong: v("--grid-strong", "rgba(235,219,178,.15)"),
+    text: v("--text", "#ebdbb2"),
+    text2: v("--text-2", "#d5c4a1"),
+    muted: v("--muted", "#a89984"),
+    accent: v("--accent", "#8ec07c"),
+    accent2: v("--accent-2", "#b8bb26"),
+    accent3: v("--accent-3", "#fabd2f"),
+    purple: v("--purple", "#d3869b"),
+    red: v("--red", "#fb4934"),
+    green: v("--green", "#b8bb26"),
+    sample: v("--sample", "#83a598"),
+    white: "#ffffff",
+    pointStroke: v("--point-stroke", "#282828")
+  };
+  themeColorCache = { theme: state.theme, colors };
+  return colors;
+}
+
+/* ------------------------------------------------------------------ */
+/* State                                                              */
+/* ------------------------------------------------------------------ */
+
+const DEFAULTS = {
+  data: [],
+  krigingType: "OK",
+  support: "point",
+  blockSizeX: 10,
+  blockSizeY: 10,
+  blockDisc: 3,
+  sillAuto: true,
+  model: { ...MODEL_DEFAULTS },
+  theme: "gruvbox"
+};
+
+let state = deepClone(DEFAULTS);
+let world = { ...DEFAULT_WORLD };
+let dataCov = null;
+let targetResult = null;
+let hoveredSample = -1;
+let mapDrag = null;
+let suppressMapClickUntil = 0;
+let varioDrag = null;
+let angleDrag = null;
+let saveTimer = null;
+let toastTimer = null;
+let hoverRaf = null;
+let blockOffsetCache = new Map();
+
+/* ------------------------------------------------------------------ */
+/* Loading / persistence                                              */
+/* ------------------------------------------------------------------ */
+
+function normalizeModel(raw) {
+  const m = { ...MODEL_DEFAULTS };
+  if (!raw || typeof raw !== "object") return m;
+  if (MODEL_KINDS.includes(raw.kind)) m.kind = raw.kind;
+  if (Number.isFinite(Number(raw.nugget))) m.nugget = Math.max(0, Number(raw.nugget));
+  if (Number.isFinite(Number(raw.sill))) m.sill = Math.max(0, Number(raw.sill));
+  if (Number.isFinite(Number(raw.range))) m.range = Math.max(0.001, Number(raw.range));
+  if (Number.isFinite(Number(raw.ratio))) m.ratio = clamp(Number(raw.ratio), 0.05, 1);
+  if (Number.isFinite(Number(raw.angle))) m.angle = normalizeAngle(Number(raw.angle));
+  if (m.sill <= m.nugget) m.sill = m.nugget + 1;
+  return m;
+}
+
+function normalizeState(raw) {
+  const s = deepClone(DEFAULTS);
+  if (!raw || typeof raw !== "object") return s;
+
+  if (Array.isArray(raw.data)) {
+    const data = [];
+    let fallbackId = 1;
+    for (const d of raw.data) {
+      if (!d || !Number.isFinite(Number(d.x)) || !Number.isFinite(Number(d.y)) || !Number.isFinite(Number(d.z))) continue;
+      data.push({
+        id: Number.isFinite(Number(d.id)) ? Number(d.id) : fallbackId++,
+        x: Number(d.x), y: Number(d.y), z: Number(d.z)
+      });
+    }
+    const seen = new Set();
+    for (const d of data) { while (seen.has(d.id)) d.id++; seen.add(d.id); }
+    s.data = data;
+  }
+  if (raw.krigingType === "OK" || raw.krigingType === "SK") s.krigingType = raw.krigingType;
+  if (raw.support === "point" || raw.support === "block") s.support = raw.support;
+  const legacyBlock = Number.isFinite(Number(raw.blockSize)) ? Number(raw.blockSize) : 10;
+  const bx = Number.isFinite(Number(raw.blockSizeX)) ? Number(raw.blockSizeX) : legacyBlock;
+  const by = Number.isFinite(Number(raw.blockSizeY)) ? Number(raw.blockSizeY) : legacyBlock;
+  s.blockSizeX = clamp(bx, 1, 100);
+  s.blockSizeY = clamp(by, 1, 100);
+  s.blockDisc = Number.isFinite(Number(raw.blockDisc)) ? clamp(Math.round(Number(raw.blockDisc)), 1, 9) : 3;
+  s.sillAuto = raw.sillAuto !== false;
+  s.model = normalizeModel(raw.model);
+  if (THEME_IDS.includes(raw.theme)) s.theme = raw.theme;
+  return s;
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) state = normalizeState(JSON.parse(raw));
+    else state = deepClone(DEFAULTS);
+  } catch {
+    state = deepClone(DEFAULTS);
+  }
+}
+
+function saveStateSoon() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch { /* ignore */ }
+  }, 300);
+}
+
+/* ------------------------------------------------------------------ */
+/* World / fixed centre                                               */
+/* ------------------------------------------------------------------ */
+
+function worldCenter() {
+  return { x: (world.xmin + world.xmax) / 2, y: (world.ymin + world.ymax) / 2 };
+}
+function worldSpan() {
+  return { x: world.xmax - world.xmin, y: world.ymax - world.ymin };
+}
+function coordDigits() {
+  const span = Math.max(worldSpan().x, worldSpan().y);
+  if (span >= 10000) return 0;
+  if (span >= 1000) return 1;
+  if (span >= 100) return 1;
+  return 2;
+}
+
+function worldFromData(data) {
+  if (!data.length) return { ...DEFAULT_WORLD };
+  let xminD = Infinity, xmaxD = -Infinity, yminD = Infinity, ymaxD = -Infinity;
+  for (const d of data) {
+    xminD = Math.min(xminD, d.x); xmaxD = Math.max(xmaxD, d.x);
+    yminD = Math.min(yminD, d.y); ymaxD = Math.max(ymaxD, d.y);
+  }
+  let spanX = xmaxD - xminD, spanY = ymaxD - yminD;
+  if (!(spanX > 0)) spanX = 1;
+  if (!(spanY > 0)) spanY = 1;
+  const padX = spanX * 0.08, padY = spanY * 0.08;
+  let xmin = xminD - padX, xmax = xmaxD + padX;
+  let ymin = yminD - padY, ymax = ymaxD + padY;
+  const step = niceStep(Math.max(spanX, spanY) / 8, true);
+  xmin = Math.floor(xmin / step) * step;
+  xmax = Math.ceil(xmax / step) * step;
+  ymin = Math.floor(ymin / step) * step;
+  ymax = Math.ceil(ymax / step) * step;
+  if (xmax - xmin < step) { xmin -= step / 2; xmax += step / 2; }
+  if (ymax - ymin < step) { ymin -= step / 2; ymax += step / 2; }
+  return { xmin, xmax, ymin, ymax };
+}
+
+function resetWorld() {
+  world = worldFromData(state.data);
+}
+function targetPoint() {
+  return worldCenter();
+}
+function maxPairDistanceOf(data) {
+  let m = 0;
+  for (let i = 0; i < data.length; i++) {
+    for (let j = i + 1; j < data.length; j++) m = Math.max(m, dist2d(data[i].x, data[i].y, data[j].x, data[j].y));
+  }
+  return m;
+}
+
+/* ------------------------------------------------------------------ */
+/* Semivariogram model + anisotropy                                   */
+/* ------------------------------------------------------------------ */
+
+function normalizeAngle(a) {
+  if (!Number.isFinite(a)) return 0;
+  let v = a % 360;
+  if (v < 0) v += 360;
+  if (v >= 180) v -= 180;
+  return v;
+}
+function modelParams() {
+  const m = state.model;
+  const nugget = Math.max(0, Number(m.nugget) || 0);
+  const sill = Math.max(nugget, Number(m.sill) || 0);
+  const range = Math.max(0.0001, Number(m.range) || 0.0001);
+  const ratio = clamp(Number(m.ratio) || 1, 0.05, 1);
+  const angle = normalizeAngle(Number(m.angle) || 0);
+  return { kind: m.kind, nugget, sill, range, ratio, angle, partial: Math.max(0, sill - nugget) };
+}
+function gamma(h, model = modelParams()) {
+  if (h <= 0) return 0;
+  const r = h / model.range;
+  let f;
+  if (model.kind === "spherical") {
+    f = r >= 1 ? 1 : 1.5 * r - 0.5 * r * r * r;
+  } else if (model.kind === "exponential") {
+    f = 1 - Math.exp(-3 * r);
+  } else if (model.kind === "gaussian") {
+    f = 1 - Math.exp(-3 * r * r);
+  } else {
+    f = Math.min(r, 1);
+  }
+  return model.nugget + model.partial * f;
+}
+function anisotropicDistance(dx, dy, model = modelParams()) {
+  const th = model.angle * Math.PI / 180;
+  const c = Math.cos(th), s = Math.sin(th);
+  const u = dx * c + dy * s;
+  const v = -dx * s + dy * c;
+  return Math.hypot(u, v / model.ratio);
+}
+function covarianceXY(dx, dy, model = modelParams()) {
+  if (Math.abs(dx) <= 1e-12 && Math.abs(dy) <= 1e-12) return model.sill;
+  return Math.max(0, model.sill - gamma(anisotropicDistance(dx, dy, model), model));
+}
+function minorRange(model = modelParams()) {
+  return model.range * model.ratio;
+}
+
+/* ------------------------------------------------------------------ */
+/* Data covariance                                                    */
+/* ------------------------------------------------------------------ */
+
+function buildDataCovariance() {
+  const model = modelParams();
+  const n = state.data.length;
+  dataCov = Array.from({ length: n }, () => new Float64Array(n));
+  for (let i = 0; i < n; i++) {
+    dataCov[i][i] = model.sill;
+    for (let j = i + 1; j < n; j++) {
+      const c = covarianceXY(state.data[i].x - state.data[j].x, state.data[i].y - state.data[j].y, model);
+      dataCov[i][j] = c;
+      dataCov[j][i] = c;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Kriging engine                                                     */
+/* ------------------------------------------------------------------ */
+
+function solveLinear(A, b) {
+  const n = b.length;
+  const M = A.map((row, i) => {
+    const r = new Float64Array(n + 1);
+    for (let j = 0; j < n; j++) r[j] = row[j];
+    r[n] = b[i];
+    return r;
+  });
+  for (let col = 0; col < n; col++) {
+    let pivot = col;
+    for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[pivot][col])) pivot = r;
+    if (Math.abs(M[pivot][col]) < 1e-14) return null;
+    if (pivot !== col) { const tmp = M[pivot]; M[pivot] = M[col]; M[col] = tmp; }
+    const pv = M[col][col];
+    for (let r = col + 1; r < n; r++) {
+      const f = M[r][col] / pv;
+      if (Math.abs(f) < 1e-18) continue;
+      for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+    }
+  }
+  const x = new Float64Array(n);
+  for (let i = n - 1; i >= 0; i--) {
+    let s = M[i][n];
+    for (let j = i + 1; j < n; j++) s -= M[i][j] * x[j];
+    x[i] = s / M[i][i];
+  }
+  return x;
+}
+
+function effectiveMean() {
+  return meanOf(state.data.map(d => d.z));
+}
+
+function blockOffsets(sizeX, sizeY, disc = 3) {
+  const n = clamp(Math.round(disc || 3), 1, 9);
+  const key = `${Math.round(sizeX * 1000) / 1000}:${Math.round(sizeY * 1000) / 1000}:${n}`;
+  if (blockOffsetCache.has(key)) return blockOffsetCache.get(key);
+  const offs = [];
+  for (let j = 0; j < n; j++) {
+    for (let i = 0; i < n; i++) {
+      offs.push({ x: ((i + 0.5) / n - 0.5) * sizeX, y: ((j + 0.5) / n - 0.5) * sizeY });
+    }
+  }
+  blockOffsetCache.set(key, offs);
+  return offs;
+}
+function blockSampleCovariance(tx, ty, sampleX, sampleY, sizeX, sizeY, disc, model) {
+  const offs = blockOffsets(sizeX, sizeY, disc);
+  let sum = 0;
+  for (const o of offs) sum += covarianceXY(sampleX - (tx + o.x), sampleY - (ty + o.y), model);
+  return sum / offs.length;
+}
+function blockSelfCovariance(tx, ty, sizeX, sizeY, disc, model) {
+  const offs = blockOffsets(sizeX, sizeY, disc);
+  let sum = 0;
+  for (const a of offs) {
+    for (const b of offs) sum += covarianceXY(a.x - b.x, a.y - b.y, model);
+  }
+  return sum / (offs.length * offs.length);
+}
+
+/**
+ * Compute the estimate at (x, y) using every sample except `excludeIndex`.
+ * No search neighbourhood is applied.
+ */
+function computeAt(x, y, opts = {}) {
+  const model = modelParams();
+  const support = opts.forcePoint ? "point" : state.support;
+  const isBlock = support === "block";
+  const blockSizeX = isBlock ? Math.max(0.02, state.blockSizeX) : 0;
+  const blockSizeY = isBlock ? Math.max(0.02, state.blockSizeY) : 0;
+  const blockDisc = isBlock ? clamp(Math.round(state.blockDisc || 3), 1, 9) : 1;
+  const c00 = isBlock ? blockSelfCovariance(x, y, blockSizeX, blockSizeY, blockDisc, model) : model.sill;
+  const type = state.krigingType;
+  const knownMean = effectiveMean();
+  const exclude = Number.isInteger(opts.excludeIndex) ? opts.excludeIndex : -1;
+
+  const indices = [];
+  for (let i = 0; i < state.data.length; i++) if (i !== exclude) indices.push(i);
+  const n = indices.length;
+  if (n === 0) return null;
+
+  const c = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const d = state.data[indices[i]];
+    c[i] = isBlock
+      ? blockSampleCovariance(x, y, d.x, d.y, blockSizeX, blockSizeY, blockDisc, model)
+      : covarianceXY(d.x - x, d.y - y, model);
+  }
+
+  const jitter = Math.max(1e-12, Math.abs(model.sill) * 1e-10);
+  let A, rhs, solution;
+  if (type === "OK") {
+    A = Array.from({ length: n + 1 }, () => new Float64Array(n + 1));
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        A[i][j] = dataCov[indices[i]][indices[j]] + (i === j ? jitter : 0);
+      }
+      A[i][n] = 1;
+      A[n][i] = 1;
+    }
+    A[n][n] = 0;
+    rhs = new Float64Array(n + 1);
+    for (let i = 0; i < n; i++) rhs[i] = c[i];
+    rhs[n] = 1;
+    solution = solveLinear(A, rhs);
+  } else {
+    A = Array.from({ length: n }, () => new Float64Array(n));
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        A[i][j] = dataCov[indices[i]][indices[j]] + (i === j ? jitter : 0);
+      }
+    }
+    rhs = new Float64Array(n);
+    for (let i = 0; i < n; i++) rhs[i] = c[i];
+    solution = solveLinear(A, rhs);
+  }
+  if (!solution) return null;
+
+  const w = new Float64Array(n);
+  let sumW = 0, sumPos = 0, meanDist = 0;
+  const weights = [];
+  for (let i = 0; i < n; i++) {
+    w[i] = solution[i];
+    sumW += w[i];
+    if (w[i] > 0) sumPos += w[i];
+    const d = state.data[indices[i]];
+    const physicalDist = dist2d(d.x, d.y, x, y);
+    meanDist += physicalDist;
+    weights.push({
+      index: indices[i], id: d.id, x: d.x, y: d.y, z: d.z,
+      dist: physicalDist, w: w[i]
+    });
+  }
+  meanDist /= n;
+
+  let estimate = 0;
+  if (type === "OK") {
+    for (let i = 0; i < n; i++) estimate += w[i] * state.data[indices[i]].z;
+  } else {
+    for (let i = 0; i < n; i++) estimate += w[i] * (state.data[indices[i]].z - knownMean);
+    estimate += knownMean;
+  }
+
+  let weightedC = 0;
+  for (let i = 0; i < n; i++) weightedC += w[i] * c[i];
+
+  let varEst = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      varEst += w[i] * dataCov[indices[i]][indices[j]] * w[j];
+    }
+  }
+
+  const lagrange = type === "OK" ? solution[n] : null;
+  let variance = c00 - weightedC - (type === "OK" ? lagrange : 0);
+  if (variance < 0 && variance > -1e-8 * Math.max(1, c00)) variance = 0;
+  variance = Math.max(0, variance);
+  varEst = clamp(varEst, 0, c00);
+  const covZZ = clamp(weightedC, 0, c00);
+  const correlation = c00 > 0 && varEst > 0 ? clamp(covZZ / Math.sqrt(c00 * varEst), -1, 1) : 0;
+  const slope = varEst > 0 ? covZZ / varEst : null;
+  const bv = isBlock ? c00 : null;
+  const ke = isBlock && bv > 0 ? (bv - variance) / bv : null;
+
+  return {
+    type, support, estimate, variance, std: Math.sqrt(Math.max(0, variance)),
+    n, meanDist, sumW, sumPositiveWeights: sumPos, lagrange,
+    varEst, covZZ, correlation, slope, ke, c00, bv,
+    weights, meanUsed: type === "SK" ? knownMean : null,
+    matrix: opts.includeMath ? A : null,
+    rhs: opts.includeMath ? rhs : null,
+    solution: opts.includeMath ? solution : null
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Canvas helpers                                                     */
+/* ------------------------------------------------------------------ */
+
+function prepareCanvas(canvas) {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(1, rect.width);
+  const h = Math.max(1, rect.height);
+  const pw = Math.max(1, Math.round(w * dpr));
+  const ph = Math.max(1, Math.round(h * dpr));
+  if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h, dpr };
+}
+function roundedRect(ctx, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rr, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rr);
+  ctx.arcTo(x + w, y + h, x, y + h, rr);
+  ctx.arcTo(x, y + h, x, y, rr);
+  ctx.arcTo(x, y, x + w, y, rr);
+  ctx.closePath();
+}
+
+/* ------------------------------------------------------------------ */
+/* Map view and drawing                                               */
+/* ------------------------------------------------------------------ */
+
+function getMapView(w, h) {
+  const pad = Math.max(26, Math.min(w, h) * 0.07);
+  const availW = Math.max(20, w - 2 * pad);
+  const availH = Math.max(20, h - 2 * pad);
+  const aspect = availW / availH;
+  const span = worldSpan();
+  const cx = (world.xmin + world.xmax) / 2;
+  const cy = (world.ymin + world.ymax) / 2;
+  let spanX = span.x, spanY = span.y;
+  if (spanX / spanY < aspect) spanX = spanY * aspect;
+  else spanY = spanX / aspect;
+  const wxmin = cx - spanX / 2, wxmax = cx + spanX / 2;
+  const wymin = cy - spanY / 2, wymax = cy + spanY / 2;
+  const scale = availW / spanX;
+  return {
+    x0: (w - availW) / 2, y0: (h - availH) / 2,
+    plotW: availW, plotH: availH, scale,
+    wxmin, wxmax, wymin, wymax
+  };
+}
+function worldToScreen(x, y, view) {
+  return {
+    x: view.x0 + ((x - view.wxmin) / (view.wxmax - view.wxmin)) * view.plotW,
+    y: view.y0 + ((view.wymax - y) / (view.wymax - view.wymin)) * view.plotH
+  };
+}
+function screenToWorld(sx, sy, view) {
+  return {
+    x: view.wxmin + ((sx - view.x0) / view.plotW) * (view.wxmax - view.wxmin),
+    y: view.wymax - ((sy - view.y0) / view.plotH) * (view.wymax - view.wymin)
+  };
+}
+function insidePlot(sx, sy, view) {
+  return sx >= view.x0 && sx <= view.x0 + view.plotW && sy >= view.y0 && sy <= view.y0 + view.plotH;
+}
+function nearestSampleScreen(sx, sy, view, threshold = 14) {
+  let best = -1, bestD = threshold;
+  for (let i = 0; i < state.data.length; i++) {
+    const p = worldToScreen(state.data[i].x, state.data[i].y, view);
+    const d = Math.hypot(p.x - sx, p.y - sy);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+
+function drawMap() {
+  const canvas = $("#mapCanvas");
+  if (!canvas) return;
+  const { ctx, w, h } = prepareCanvas(canvas);
+  const t = themeColors();
+  const view = getMapView(w, h);
+  const model = modelParams();
+  const target = targetPoint();
+  const targetScreen = worldToScreen(target.x, target.y, view);
+  const angleRad = model.angle * Math.PI / 180;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = t.panel;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = t.plotBg;
+  ctx.fillRect(view.x0, view.y0, view.plotW, view.plotH);
+
+  const xTicks = niceTicks(view.wxmin, view.wxmax, 5);
+  const yTicks = niceTicks(view.wymin, view.wymax, 4);
+
+  // grid
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(view.x0, view.y0, view.plotW, view.plotH);
+  ctx.clip();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = t.grid;
+  for (const xv of xTicks) {
+    const p = worldToScreen(xv, view.wymin, view);
+    ctx.beginPath(); ctx.moveTo(p.x, view.y0); ctx.lineTo(p.x, view.y0 + view.plotH); ctx.stroke();
+  }
+  for (const yv of yTicks) {
+    const p = worldToScreen(view.wxmin, yv, view);
+    ctx.beginPath(); ctx.moveTo(view.x0, p.y); ctx.lineTo(view.x0 + view.plotW, p.y); ctx.stroke();
+  }
+  ctx.restore();
+
+  // fixed centre guide
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(view.x0, view.y0, view.plotW, view.plotH);
+  ctx.clip();
+  ctx.setLineDash([2, 6]);
+  ctx.strokeStyle = withAlpha(t.accent3, 0.17);
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(view.x0, targetScreen.y); ctx.lineTo(view.x0 + view.plotW, targetScreen.y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(targetScreen.x, view.y0); ctx.lineTo(targetScreen.x, view.y0 + view.plotH); ctx.stroke();
+  ctx.restore();
+
+  // anisotropic range ellipse
+  if (model.range > 0) {
+    const majorPx = model.range * view.scale;
+    const minorPx = minorRange(model) * view.scale;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(view.x0, view.y0, view.plotW, view.plotH);
+    ctx.clip();
+    ctx.beginPath();
+    ctx.ellipse(targetScreen.x, targetScreen.y, Math.max(0.5, majorPx), Math.max(0.5, minorPx), -angleRad, 0, Math.PI * 2);
+    ctx.fillStyle = withAlpha(t.accent2, 0.06);
+    ctx.fill();
+    ctx.strokeStyle = withAlpha(t.accent2, 0.45);
+    ctx.lineWidth = 1.3;
+    ctx.stroke();
+
+    // major and minor axes
+    const c = Math.cos(angleRad), s = Math.sin(angleRad);
+    ctx.setLineDash([4, 5]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = withAlpha(t.accent2, 0.28);
+    ctx.beginPath();
+    ctx.moveTo(targetScreen.x - c * majorPx, targetScreen.y + s * majorPx);
+    ctx.lineTo(targetScreen.x + c * majorPx, targetScreen.y - s * majorPx);
+    ctx.stroke();
+    if (model.ratio < 0.995) {
+      ctx.beginPath();
+      ctx.moveTo(targetScreen.x + s * minorPx, targetScreen.y + c * minorPx);
+      ctx.lineTo(targetScreen.x - s * minorPx, targetScreen.y - c * minorPx);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    // range labels
+    if (majorPx > 34) {
+      const lx = targetScreen.x + c * majorPx;
+      const ly = targetScreen.y - s * majorPx;
+      drawCanvasPill(ctx, "a", lx, ly, t.accent, true);
+    }
+    if (model.ratio < 0.995 && minorPx > 34) {
+      const lx = targetScreen.x + s * minorPx;
+      const ly = targetScreen.y + c * minorPx;
+      drawCanvasPill(ctx, "a·ρ", lx, ly, t.purple, true);
+    }
+    ctx.restore();
+  }
+
+  // block support outline
+  if (state.support === "block") {
+    const bw = state.blockSizeX * view.scale;
+    const bh = state.blockSizeY * view.scale;
+    const left = targetScreen.x - bw / 2;
+    const top = targetScreen.y - bh / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(view.x0, view.y0, view.plotW, view.plotH);
+    ctx.clip();
+    ctx.fillStyle = withAlpha(t.accent2, 0.07);
+    ctx.fillRect(left, top, bw, bh);
+    ctx.strokeStyle = withAlpha(t.accent2, 0.8);
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 4]);
+    ctx.strokeRect(left, top, bw, bh);
+    ctx.setLineDash([]);
+
+    // block discretization points used by the kriging system
+    const discOffsets = blockOffsets(state.blockSizeX, state.blockSizeY, state.blockDisc);
+    const dotR = state.blockDisc <= 5 ? 2.4 : 1.7;
+    for (const o of discOffsets) {
+      const p = worldToScreen(target.x + o.x, target.y + o.y, view);
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, dotR, 0, Math.PI * 2);
+      ctx.fillStyle = t.accent2;
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = t.panel;
+      ctx.stroke();
+    }
+    ctx.restore();
+    if (bw > 28 && bh > 22) {
+      const lx = clamp(left + 6, view.x0 + 2, view.x0 + view.plotW - 120);
+      const ly = clamp(top - 9, view.y0 + 2, view.y0 + view.plotH - 16);
+      drawCanvasPill(ctx, `block ${fmt(state.blockSizeX, 0)}×${fmt(state.blockSizeY, 0)} · ${state.blockDisc}×${state.blockDisc}`, lx, ly, t.accent2, false);
+    }
+  }
+
+  // samples
+  for (let i = 0; i < state.data.length; i++) {
+    const d = state.data[i];
+    const p = worldToScreen(d.x, d.y, view);
+    const isHover = hoveredSample === i;
+    const radius = isHover ? 8.2 : 6.4;
+    if (isHover) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, radius + 4, 0, Math.PI * 2);
+      ctx.strokeStyle = withAlpha(t.sample, 0.8);
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = t.sample;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = t.pointStroke;
+    ctx.stroke();
+
+    ctx.font = `700 9px ${FONT_STACK}`;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = t.text2;
+    ctx.fillText(String(i + 1), p.x + radius + 4, p.y - radius - 2);
+  }
+
+  // centre target
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(targetScreen.x, targetScreen.y, 13, 0, Math.PI * 2);
+  ctx.strokeStyle = withAlpha(t.accent3, 0.24);
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(targetScreen.x, targetScreen.y, 6.5, 0, Math.PI * 2);
+  ctx.fillStyle = t.accent3;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = t.pointStroke;
+  ctx.stroke();
+  ctx.strokeStyle = withAlpha(t.accent3, 0.6);
+  ctx.lineWidth = 1;
+  for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+    ctx.beginPath();
+    ctx.moveTo(targetScreen.x + dx * 12, targetScreen.y + dy * 12);
+    ctx.lineTo(targetScreen.x + dx * 17, targetScreen.y + dy * 17);
+    ctx.stroke();
+  }
+  const label = targetResult && Number.isFinite(targetResult.estimate)
+    ? `Z* ${fmt(targetResult.estimate, 1)}`
+    : "centre";
+  ctx.font = `700 10px ${FONT_STACK}`;
+  const tw = ctx.measureText(label).width;
+  const px = clamp(targetScreen.x + 15, view.x0 + 2, view.x0 + view.plotW - tw - 16);
+  const py = clamp(targetScreen.y - 26, view.y0 + 2, view.y0 + view.plotH - 18);
+  roundedRect(ctx, px, py, tw + 12, 18, 6);
+  ctx.fillStyle = withAlpha(t.panel, 0.94);
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(t.accent3, 0.3);
+  ctx.stroke();
+  ctx.fillStyle = t.accent3;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(label, px + 6, py + 9);
+  ctx.restore();
+
+  // border and axes
+  ctx.strokeStyle = t.plotBorder;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(view.x0 + 0.5, view.y0 + 0.5, view.plotW - 1, view.plotH - 1);
+  ctx.font = `9.5px ${FONT_STACK}`;
+  ctx.fillStyle = t.muted;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  const xStep = xTicks.length > 1 ? Math.abs(xTicks[1] - xTicks[0]) : 1;
+  for (const xv of xTicks) {
+    const p = worldToScreen(xv, view.wymin, view);
+    ctx.fillText(fmtTick(xv, xStep), p.x, view.y0 + view.plotH + 6);
+  }
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  const yStep = yTicks.length > 1 ? Math.abs(yTicks[1] - yTicks[0]) : 1;
+  for (const yv of yTicks) {
+    const p = worldToScreen(view.wxmin, yv, view);
+    ctx.fillText(fmtTick(yv, yStep), view.x0 - 7, p.y);
+  }
+  ctx.fillStyle = t.muted;
+  ctx.font = `700 9px ${FONT_STACK}`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "bottom";
+  ctx.fillText("X", view.x0 + view.plotW, view.y0 + view.plotH + 25);
+  ctx.save();
+  ctx.translate(view.x0 - 24, view.y0 + 10);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "top";
+  ctx.fillText("Y", 0, 0);
+  ctx.restore();
+}
+
+function drawCanvasPill(ctx, text, x, y, color, centered = false) {
+  const t = themeColors();
+  ctx.save();
+  ctx.font = `700 9px ${FONT_STACK}`;
+  const tw = ctx.measureText(text).width;
+  const px = centered ? x - tw / 2 - 5 : x;
+  const py = centered ? y - 8 : y;
+  roundedRect(ctx, px, py, tw + 10, 16, 5);
+  ctx.fillStyle = withAlpha(t.panel, 0.92);
+  ctx.fill();
+  ctx.strokeStyle = withAlpha(t.accent2, 0.22);
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, px + 5, py + 8);
+  ctx.restore();
+}
+
+/* ------------------------------------------------------------------ */
+/* Variogram chart                                                    */
+/* ------------------------------------------------------------------ */
+
+function getVarioView(w, h) {
+  const pad = { l: 46, r: 16, t: 18, b: 32 };
+  const pW = Math.max(10, w - pad.l - pad.r);
+  const pH = Math.max(10, h - pad.t - pad.b);
+  const model = modelParams();
+  const maxPhysical = Math.max(model.range, minorRange(model));
+  const xMax = Math.max(1e-6, maxPhysical * 1.32);
+  const dataVar = state.data.length > 1 ? varianceOf(state.data.map(d => d.z)) : null;
+  const yMax = Math.max(1e-6, model.sill, model.nugget, Number.isFinite(dataVar) ? dataVar : 0) * 1.32;
+  const sx = (x) => pad.l + (x / xMax) * pW;
+  const sy = (y) => pad.t + pH - (y / yMax) * pH;
+  return { pad, pW, pH, xMax, yMax, sx, sy, dataVar };
+}
+
+function varioHandlePositions(view) {
+  const model = modelParams();
+  const shoulderY = view.sy(gamma(model.range, model));
+  const handles = [
+    { kind: "nugget", x: view.pad.l, y: view.sy(model.nugget), color: "accent" },
+    { kind: "sill", x: view.pad.l + view.pW - 8, y: view.sy(model.sill), color: "accent3" },
+    { kind: "major", x: view.sx(model.range), y: shoulderY, color: "accent" }
+  ];
+  if (model.ratio < 0.995) {
+    handles.push({ kind: "minor", x: view.sx(minorRange(model)), y: shoulderY, color: "purple" });
+  }
+  return handles;
+}
+
+function nearestVarioHandle(sx, sy, view, threshold = 15) {
+  let best = null, bestD = threshold;
+  for (const h of varioHandlePositions(view)) {
+    const d = Math.hypot(h.x - sx, h.y - sy);
+    if (d < bestD) { bestD = d; best = h; }
+  }
+  return best;
+}
+
+function drawVariogram(lockedView = null) {
+  const canvas = $("#varioCanvas");
+  if (!canvas) return;
+  const { ctx, w, h } = prepareCanvas(canvas);
+  const t = themeColors();
+  const view = lockedView || getVarioView(w, h);
+  const model = modelParams();
+  const { pad, pW, pH, xMax, yMax, sx, sy } = view;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = t.plotBg;
+  ctx.fillRect(0, 0, w, h);
+
+  const xTicks = niceTicks(0, xMax, 5);
+  const yTicks = niceTicks(0, yMax, 4);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = t.grid;
+  for (const xv of xTicks) {
+    ctx.beginPath(); ctx.moveTo(sx(xv), pad.t); ctx.lineTo(sx(xv), pad.t + pH); ctx.stroke();
+  }
+  for (const yv of yTicks) {
+    ctx.beginPath(); ctx.moveTo(pad.l, sy(yv)); ctx.lineTo(pad.l + pW, sy(yv)); ctx.stroke();
+  }
+
+  // Sill guide
+  const sillY = sy(model.sill);
+  ctx.save();
+  ctx.setLineDash([4, 4]);
+  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = t.accent3;
+  ctx.beginPath(); ctx.moveTo(pad.l, sillY); ctx.lineTo(pad.l + pW, sillY); ctx.stroke();
+  ctx.restore();
+
+  // Range guides
+  const majorX = sx(model.range);
+  const minorX = sx(minorRange(model));
+  ctx.save();
+  ctx.setLineDash([3, 4]);
+  ctx.globalAlpha = 0.45;
+  ctx.strokeStyle = t.accent;
+  ctx.beginPath(); ctx.moveTo(majorX, pad.t); ctx.lineTo(majorX, pad.t + pH); ctx.stroke();
+  if (model.ratio < 0.995) {
+    ctx.strokeStyle = t.purple;
+    ctx.beginPath(); ctx.moveTo(minorX, pad.t); ctx.lineTo(minorX, pad.t + pH); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Model curves
+  const steps = Math.max(90, Math.round(pW));
+  const drawCurve = (scaleX, color, dashed, width) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(pad.l, pad.t, pW, pH);
+    ctx.clip();
+    ctx.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const hLag = (i / steps) * xMax;
+      const y = gamma(hLag / scaleX, model);
+      const X = sx(hLag), Y = sy(y);
+      if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineJoin = "round";
+    if (dashed) ctx.setLineDash([6, 5]);
+    else ctx.setLineDash([]);
+    ctx.stroke();
+    ctx.restore();
+  };
+  if (model.ratio < 0.995) drawCurve(model.ratio, t.purple, true, 1.8);
+  drawCurve(1, t.accent, false, 2.2);
+
+  // Area under the major curve
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + pH);
+  grad.addColorStop(0, withAlpha(t.accent, 0.14));
+  grad.addColorStop(1, withAlpha(t.accent, 0));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(pad.l, pad.t, pW, pH);
+  ctx.clip();
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const hLag = (i / steps) * xMax;
+    const X = sx(hLag), Y = sy(gamma(hLag, model));
+    if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+  }
+  ctx.lineTo(pad.l + pW, pad.t + pH);
+  ctx.lineTo(pad.l, pad.t + pH);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+
+  // Data variance reference (above the model curves, below the handles)
+  if (Number.isFinite(view.dataVar) && view.dataVar > 0) {
+    const varY = sy(view.dataVar);
+    ctx.save();
+    ctx.setLineDash([2, 5]);
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = t.accent2;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(pad.l, varY); ctx.lineTo(pad.l + pW, varY); ctx.stroke();
+    ctx.restore();
+    if (varY > pad.t + 12 && varY < pad.t + pH - 8) {
+      drawCanvasPill(ctx, `data var ${fmt(view.dataVar, 2)}`, pad.l + 8, varY - 18, t.accent2, false);
+    }
+  }
+
+  // Range labels at the top of the guides, with handles on the curve shoulders
+  const isAnisotropic = model.ratio < 0.995;
+  ctx.save();
+  ctx.font = `700 8.5px ${FONT_STACK}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  ctx.fillStyle = t.accent;
+  ctx.fillText("a", majorX, pad.t + 1);
+  if (isAnisotropic) {
+    ctx.fillStyle = t.purple;
+    ctx.fillText("a·ρ", minorX, pad.t + 13);
+  }
+  ctx.restore();
+
+  const shoulderY = sy(gamma(model.range, model));
+  const drawShoulderGrip = (x, y, color) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = t.panel;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(x, y, 1.6, 0, Math.PI * 2);
+    ctx.fillStyle = t.panel;
+    ctx.fill();
+    ctx.restore();
+  };
+  drawShoulderGrip(majorX, shoulderY, t.accent);
+  if (isAnisotropic) drawShoulderGrip(minorX, shoulderY, t.purple);
+
+  // Sill handle at the right end of the sill guide
+  const sillHandleX = pad.l + pW - 8;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(sillHandleX, sillY, 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = t.accent3;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = t.panel;
+  ctx.stroke();
+  ctx.font = `700 8.5px ${FONT_STACK}`;
+  ctx.fillStyle = t.accent3;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "bottom";
+  ctx.fillText("sill", sillHandleX - 9, sillY - 7);
+  ctx.restore();
+
+  // Nugget handle on the vertical axis
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(pad.l, sy(model.nugget), 5.5, 0, Math.PI * 2);
+  ctx.fillStyle = t.accent;
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = t.panel;
+  ctx.stroke();
+  ctx.font = `700 8.5px ${FONT_STACK}`;
+  ctx.fillStyle = t.accent;
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("c₀", pad.l + 9, sy(model.nugget));
+  ctx.restore();
+
+  // Axes
+  ctx.strokeStyle = t.plotBorder;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(pad.l + 0.5, pad.t + 0.5, pW - 1, pH - 1);
+  ctx.fillStyle = t.muted;
+  ctx.font = `9px ${FONT_STACK}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  const xStep = xTicks.length > 1 ? Math.abs(xTicks[1] - xTicks[0]) : 1;
+  for (const xv of xTicks) ctx.fillText(fmtTick(xv, xStep), sx(xv), pad.t + pH + 5);
+  ctx.textAlign = "right";
+  ctx.textBaseline = "middle";
+  const yStep = yTicks.length > 1 ? Math.abs(yTicks[1] - yTicks[0]) : 1;
+  for (const yv of yTicks) ctx.fillText(fmtTick(yv, yStep), pad.l - 6, sy(yv));
+
+  ctx.fillStyle = t.muted;
+  ctx.font = `700 8.5px ${FONT_STACK}`;
+  ctx.textAlign = "right";
+  ctx.textBaseline = "bottom";
+  ctx.fillText("lag distance h", pad.l + pW, h - 1);
+  ctx.save();
+  ctx.translate(8, pad.t + pH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("semivariance γ(h)", 0, 0);
+  ctx.restore();
+}
+
+function drawAngleDial() {
+  const canvas = $("#angleDial");
+  if (!canvas) return;
+  const { ctx, w, h } = prepareCanvas(canvas);
+  const t = themeColors();
+  const model = modelParams();
+  const cx = w / 2, cy = h / 2;
+  const maxR = Math.min(w, h) / 2 - 7;
+  const angleRad = model.angle * Math.PI / 180;
+
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = t.plotBg;
+  ctx.fillRect(0, 0, w, h);
+
+  // inner ellipse for anisotropy
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, maxR, maxR * model.ratio, -angleRad, 0, Math.PI * 2);
+  ctx.strokeStyle = t.purple;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 1.3;
+  ctx.stroke();
+  ctx.restore();
+
+  // axes
+  ctx.save();
+  ctx.setLineDash([2, 3]);
+  ctx.strokeStyle = t.gridStrong;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(cx - maxR - 4, cy); ctx.lineTo(cx + maxR + 4, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, cy - maxR - 4); ctx.lineTo(cx, cy + maxR + 4); ctx.stroke();
+  ctx.restore();
+
+  // major-axis needle
+  const ex = cx + Math.cos(angleRad) * maxR;
+  const ey = cy - Math.sin(angleRad) * maxR;
+  ctx.beginPath();
+  ctx.moveTo(cx - Math.cos(angleRad) * maxR, cy + Math.sin(angleRad) * maxR);
+  ctx.lineTo(ex, ey);
+  ctx.strokeStyle = t.accent;
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = "round";
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 3, 0, Math.PI * 2);
+  ctx.fillStyle = t.accent;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(ex, ey, 3.5, 0, Math.PI * 2);
+  ctx.fillStyle = t.accent;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = t.panel;
+  ctx.stroke();
+}
+
+/* ------------------------------------------------------------------ */
+/* Data actions                                                       */
+/* ------------------------------------------------------------------ */
+
+function nextSampleId() {
+  return state.data.reduce((m, d) => Math.max(m, d.id), 0) + 1;
+}
+function renderDataTable() {
+  const body = $("#dataTableBody");
+  if (!body) return;
+  body.innerHTML = state.data.map((d, i) => `
+    <tr data-id="${d.id}">
+      <td class="idx">${i + 1}</td>
+      <td><input type="number" step="any" data-field="x" value="${roundTo(d.x, 0.0001)}" aria-label="X coordinate of sample ${i + 1}"></td>
+      <td><input type="number" step="any" data-field="y" value="${roundTo(d.y, 0.0001)}" aria-label="Y coordinate of sample ${i + 1}"></td>
+      <td><input type="number" step="any" data-field="z" value="${roundTo(d.z, 0.0001)}" aria-label="Value of sample ${i + 1}"></td>
+      <td><button type="button" class="del" data-action="delete" title="Delete sample ${i + 1}" aria-label="Delete sample ${i + 1}">×</button></td>
+    </tr>`).join("");
+  const table = $(".data-table");
+  if (table) table.style.display = state.data.length ? "table" : "none";
+  $("#tableEmpty")?.classList.toggle("hidden", state.data.length > 0);
+}
+function renderDataSummary() {
+  const zs = state.data.map(d => d.z);
+  const count = state.data.length;
+  $("#sampleCount").textContent = String(count);
+  $("#dataMean").textContent = count ? fmt(meanOf(zs), 2) : "—";
+  $("#dataVariance").textContent = count > 1 ? fmt(varianceOf(zs), 2) : "—";
+  $("#dataRange").textContent = count ? `${fmt(Math.min(...zs), 1)}–${fmt(Math.max(...zs), 1)}` : "—";
+  $("#mapEmpty")?.classList.toggle("hidden", count > 0);
+  const clearBtn = $("#clearBtn");
+  if (clearBtn) clearBtn.disabled = count === 0;
+}
+function scrollTableToBottom() {
+  const wrap = $(".table-wrap");
+  if (wrap) wrap.scrollTop = wrap.scrollHeight;
+}
+function updateSampleRowGeometry(index) {
+  const d = state.data[index];
+  if (!d) return;
+  const row = $(`#dataTableBody tr[data-id="${d.id}"]`);
+  if (!row) return;
+  const xi = row.querySelector('[data-field="x"]');
+  const yi = row.querySelector('[data-field="y"]');
+  if (xi && document.activeElement !== xi) xi.value = String(roundTo(d.x, 0.0001));
+  if (yi && document.activeElement !== yi) yi.value = String(roundTo(d.y, 0.0001));
+}
+function focusSampleValue(index) {
+  const d = state.data[index];
+  if (!d) return;
+  const row = $(`#dataTableBody tr[data-id="${d.id}"]`);
+  if (!row) return;
+  const input = row.querySelector('[data-field="z"]');
+  if (input) {
+    row.scrollIntoView({ block: "nearest" });
+    input.focus();
+    input.select();
+  }
+}
+
+function addSampleAt(x, y) {
+  const z = Math.round(5 + Math.random() * 90);
+  state.data.push({ id: nextSampleId(), x: roundTo(x, 0.0001), y: roundTo(y, 0.0001), z });
+  renderDataTable();
+  renderDataSummary();
+  scrollTableToBottom();
+  rebuildAll();
+  showToast(`Sample added — edit its Z value in the table.`, "success");
+}
+
+function removeSampleAt(x, y) {
+  const canvas = $("#mapCanvas");
+  if (!canvas) return;
+  const rect = canvas.getBoundingClientRect();
+  const view = getMapView(rect.width, rect.height);
+  const localX = x - rect.left;
+  const localY = y - rect.top;
+  const idx = nearestSampleScreen(localX, localY, view, 16);
+  if (idx < 0) return;
+  state.data.splice(idx, 1);
+  renderDataTable();
+  renderDataSummary();
+  rebuildAll();
+  showToast("Sample removed.");
+}
+
+function onTableInput(ev) {
+  const input = ev.target.closest("input[data-field]");
+  if (!input) return;
+  const row = input.closest("tr");
+  if (!row) return;
+  const id = Number(row.dataset.id);
+  const idx = state.data.findIndex(d => d.id === id);
+  if (idx < 0) return;
+  const field = input.dataset.field;
+  const value = Number(input.value);
+  if (!Number.isFinite(value)) return;
+  state.data[idx][field] = value;
+  rebuildAll();
+  drawMap();
+}
+
+function deleteSampleById(id) {
+  const idx = state.data.findIndex(d => d.id === id);
+  if (idx < 0) return;
+  state.data.splice(idx, 1);
+  renderDataTable();
+  renderDataSummary();
+  rebuildAll();
+  showToast("Sample removed.");
+}
+
+function clearAllSamples() {
+  if (!state.data.length) return;
+  if (!window.confirm("Remove all samples?")) return;
+  state.data = [];
+  resetWorld();
+  renderDataTable();
+  renderDataSummary();
+  rebuildAll();
+  showToast("All samples cleared.");
+}
+
+/* ------------------------------------------------------------------ */
+/* Kriging / model change pipeline                                    */
+/* ------------------------------------------------------------------ */
+
+function refreshTarget() {
+  const t = targetPoint();
+  targetResult = state.data.length
+    ? computeAt(t.x, t.y, { includeMath: true })
+    : null;
+}
+
+function updateModelReadouts() {
+  const model = modelParams();
+  const t = targetPoint();
+  const digits = coordDigits();
+  const targetReadout = $("#targetReadout");
+  if (targetReadout) targetReadout.textContent = `Centre (${fmt(t.x, digits)}, ${fmt(t.y, digits)})`;
+  const mapChip = $("#mapChip");
+  if (mapChip) mapChip.textContent = `Centre ${fmt(t.x, digits)}, ${fmt(t.y, digits)}`;
+  const rangeReadout = $("#rangeReadout");
+  if (rangeReadout) {
+    rangeReadout.textContent = model.ratio >= 0.995
+      ? `Range circle a=${fmt(model.range, 1)}`
+      : `Range ellipse a=${fmt(model.range, 1)} · a·ρ=${fmt(minorRange(model), 1)} · θ=${fmt(model.angle, 0)}°`;
+  }
+  const sillMode = state.sillAuto
+    ? (state.data.length >= 2 ? "sill follows data variance" : "sill auto")
+    : "manual sill";
+  const varioSub = $("#varioSub");
+  if (varioSub) varioSub.textContent = `${model.kind[0].toUpperCase() + model.kind.slice(1)} model · drag handles · ${model.ratio < 0.995 ? "anisotropic" : "isotropic"} · ${sillMode}`;
+  const sillIn = $("#sillInput");
+  if (sillIn) sillIn.title = state.sillAuto
+    ? "Sill follows the data variance until you change it."
+    : "Manual sill.";
+  syncAnisoUI();
+}
+function syncAnisoUI() {
+  const iso = modelParams().ratio >= 0.995;
+  $$("#anisoSeg button").forEach(btn => btn.classList.toggle("active", btn.dataset.mode === (iso ? "iso" : "aniso")));
+  const dial = $("#angleDial");
+  const angleInput = $("#angleInput");
+  if (dial) {
+    dial.style.opacity = iso ? "0.42" : "1";
+    dial.style.pointerEvents = iso ? "none" : "auto";
+    dial.style.cursor = iso ? "not-allowed" : "grab";
+  }
+  if (angleInput) angleInput.disabled = iso;
+  const angleHint = $("#angleHint");
+  if (angleHint) {
+    angleHint.style.opacity = iso ? "0.35" : "1";
+    angleHint.innerHTML = iso ? "isotropic<br>only" : "drag to<br>rotate";
+  }
+  const minorKey = $(".minor-key");
+  if (minorKey) minorKey.style.display = iso ? "none" : "";
+}
+function syncModelInputs() {
+  const model = modelParams();
+  const sel = $("#modelSelect");
+  if (sel) sel.value = model.kind;
+  const setVal = (id, value, step) => {
+    const el = $(id);
+    if (el && document.activeElement !== el) el.value = String(roundTo(value, step));
+  };
+  setVal("#nuggetInput", model.nugget, 0.01);
+  setVal("#sillInput", model.sill, 0.01);
+  setVal("#rangeInput", model.range, 0.01);
+  setVal("#ratioInput", model.ratio, 0.01);
+  setVal("#angleInput", model.angle, 0.1);
+  const angleReadout = $("#angleReadout");
+  if (angleReadout) angleReadout.textContent = `${fmt(model.angle, 1)}°`;
+}
+function blockLimit() {
+  const span = Math.max(worldSpan().x, worldSpan().y, 1);
+  return Math.min(500, Math.max(25, Math.ceil(Math.max(span * 1.2, state.blockSizeX * 1.2, state.blockSizeY * 1.2))));
+}
+function setSliderFill(input) {
+  if (!input) return;
+  const min = Number(input.min) || 0;
+  const max = Number(input.max) || 100;
+  const val = Number(input.value) || 0;
+  const p = max > min ? clamp(((val - min) / (max - min)) * 100, 0, 100) : 0;
+  input.style.setProperty("--pct", p + "%");
+}
+function syncKrigingUI() {
+  $$("#typeSeg button").forEach(btn => btn.classList.toggle("active", btn.dataset.value === state.krigingType));
+  $$("#supportSeg button").forEach(btn => btn.classList.toggle("active", btn.dataset.value === state.support));
+  const blockRow = $("#blockRow");
+  if (blockRow) blockRow.style.display = state.support === "block" ? "flex" : "none";
+  const limit = blockLimit();
+  state.blockSizeX = clamp(state.blockSizeX, 1, limit);
+  state.blockSizeY = clamp(state.blockSizeY, 1, limit);
+  const bx = $("#blockXSlider"), by = $("#blockYSlider");
+  if (bx) { bx.max = String(limit); bx.value = String(roundTo(state.blockSizeX, 1)); setSliderFill(bx); }
+  if (by) { by.max = String(limit); by.value = String(roundTo(state.blockSizeY, 1)); setSliderFill(by); }
+  const bxv = $("#blockXValue"), byv = $("#blockYValue");
+  if (bxv) bxv.textContent = fmt(state.blockSizeX, 0);
+  if (byv) byv.textContent = fmt(state.blockSizeY, 0);
+  state.blockDisc = clamp(Math.round(state.blockDisc || 3), 1, 9);
+  const disc = $("#blockDiscSlider");
+  if (disc) { disc.value = String(state.blockDisc); setSliderFill(disc); }
+  const discv = $("#blockDiscValue");
+  if (discv) discv.textContent = `${state.blockDisc} × ${state.blockDisc}`;
+  const badge = $("#krigingBadge");
+  if (badge) badge.textContent = state.support === "block" ? "Block" : "Point";
+  const note = $("#krigingNote");
+  if (note) {
+    if (state.support === "block") {
+      note.textContent = `${state.krigingType === "OK" ? "Ordinary" : "Simple"} block kriging over a ${fmt(state.blockSizeX, 0)} × ${fmt(state.blockSizeY, 0)} block centred on the map centre, discretized ${state.blockDisc} × ${state.blockDisc}. All samples are retained.`;
+    } else {
+      note.textContent = state.krigingType === "OK"
+        ? "All samples are retained in the ordinary kriging system. There is no search neighbourhood."
+        : `All samples are retained in the simple kriging system. Known mean (sample mean): ${fmt(effectiveMean(), 2)}.`;
+    }
+  }
+  updateModelReadouts();
+}
+function updateMapSub() {
+  const type = state.krigingType === "OK" ? "Ordinary" : "Simple";
+  const support = state.support === "block"
+    ? `block ${fmt(state.blockSizeX, 0)}×${fmt(state.blockSizeY, 0)} · ${state.blockDisc}×${state.blockDisc} disc`
+    : "point";
+  const n = state.data.length;
+  const sub = $("#mapSub");
+  if (sub) sub.textContent = n
+    ? `${type} ${support} kriging · ${n} sample${n === 1 ? "" : "s"} used · all retained`
+    : "No samples yet · left-click to add";
+}
+
+function updateAutoSill() {
+  if (!state.sillAuto || state.data.length < 2) return;
+  const varz = varianceOf(state.data.map(d => d.z));
+  if (!Number.isFinite(varz)) return;
+  state.model.sill = Math.max(varz, state.model.nugget + 1e-9);
+}
+
+function rebuildAll({ drawMapNow = true, drawVarioNow = true } = {}) {
+  updateAutoSill();
+  buildDataCovariance();
+  refreshTarget();
+  renderResults();
+  updateMapSub();
+  syncModelInputs();
+  syncKrigingUI();
+  updateModelReadouts();
+  if (drawMapNow) drawMap();
+  if (drawVarioNow) drawVariogram();
+  drawAngleDial();
+  saveStateSoon();
+}
+
+function commitModelChange({ lockedVarioView = null } = {}) {
+  updateAutoSill();
+  const m = state.model;
+  m.nugget = Math.max(0, Number(m.nugget) || 0);
+  m.sill = Math.max(m.nugget + 1e-9, Number(m.sill) || 0);
+  m.range = Math.max(0.001, Number(m.range) || 0.001);
+  m.ratio = clamp(Number(m.ratio) || 1, 0.05, 1);
+  m.angle = normalizeAngle(Number(m.angle) || 0);
+
+  buildDataCovariance();
+  refreshTarget();
+  renderResults();
+  updateMapSub();
+  syncModelInputs();
+  updateModelReadouts();
+  drawMap();
+  drawVariogram(lockedVarioView);
+  drawAngleDial();
+  saveStateSoon();
+}
+
+function commitKrigingChange() {
+  buildDataCovariance();
+  refreshTarget();
+  renderResults();
+  updateMapSub();
+  syncKrigingUI();
+  drawMap();
+  saveStateSoon();
+}
+
+/* ------------------------------------------------------------------ */
+/* Results rendering                                                  */
+/* ------------------------------------------------------------------ */
+
+function renderResults() {
+  const r = targetResult;
+  const t = targetPoint();
+  const digits = coordDigits();
+  if (!r) {
+    $("#heroEstimate").textContent = "—";
+    $("#heroCI").textContent = state.data.length
+      ? "No estimate is available."
+      : "Add samples to estimate the centre.";
+    $("#heroCoords").textContent = `Centre (${fmt(t.x, digits)}, ${fmt(t.y, digits)})`;
+    $("#heroChips").innerHTML = "";
+    $("#statVariance").textContent = "—";
+    $("#statStd").textContent = "—";
+    $("#statVariance").title = "";
+    $("#heroSupport").textContent = state.support === "block" ? `Block ${fmt(state.blockSizeX, 0)}×${fmt(state.blockSizeY, 0)}` : "Point";
+    $("#heroKicker").textContent = "Centre estimate Z*";
+    renderWeights();
+    renderDiagnostics();
+    return;
+  }
+  $("#heroEstimate").textContent = fmt(r.estimate, 2);
+  const lo = r.estimate - 1.96 * r.std;
+  const hi = r.estimate + 1.96 * r.std;
+  const tol = 1e-6 * Math.max(1, worldSpan().x, worldSpan().y);
+  const atSample = state.support === "point" && state.data.some(d => Math.hypot(d.x - t.x, d.y - t.y) < tol);
+  $("#heroCI").textContent = `95% interval ${fmt(lo, 2)} – ${fmt(hi, 2)} · ±${fmt(1.96 * r.std, 2)}${atSample && r.variance < 1e-6 ? " · centre coincides with a sample" : ""}`;
+  $("#heroCoords").textContent = `Centre (${fmt(t.x, digits)}, ${fmt(t.y, digits)})`;
+  $("#heroChips").innerHTML = [
+    `<span class="chip">${state.krigingType === "OK" ? "Ordinary" : "Simple"}</span>`,
+    `<span class="chip">${state.support === "block" ? "Block" : "Point"}</span>`,
+    `<span class="chip">${r.n} sample${r.n === 1 ? "" : "s"}</span>`
+  ].join("");
+  $("#statVariance").textContent = fmt(r.variance, 2);
+  $("#statVariance").title = atSample
+    ? "Zero kriging variance because the centre coincides with a sample."
+    : "Kriging error variance. It responds to the sill and range.";
+  $("#statStd").textContent = fmt(r.std, 2);
+  $("#heroSupport").textContent = state.support === "block" ? `Block ${fmt(state.blockSizeX, 0)}×${fmt(state.blockSizeY, 0)}` : "Point";
+  $("#heroKicker").textContent = state.support === "block" ? "Block centre estimate" : "Centre estimate Z*";
+  renderWeights();
+  renderDiagnostics();
+}
+
+function renderWeights() {
+  const list = $("#weightsList");
+  if (!list) return;
+  const r = targetResult;
+  if (!r || !r.weights.length) {
+    list.innerHTML = `<div class="empty">${state.data.length ? "No estimate at the centre." : "Add samples to see kriging weights."}</div>`;
+    $("#weightsSummary").textContent = "All samples in the system";
+    $("#weightsCount").textContent = "0";
+    return;
+  }
+  const meanWeight = state.krigingType === "SK" ? 1 - r.sumW : null;
+  const maxAbs = Math.max(1e-9, Math.abs(meanWeight || 0), ...r.weights.map(x => Math.abs(x.w)));
+  const sampleRows = r.weights.map((wt) => {
+    const pct = clamp((Math.abs(wt.w) / maxAbs) * 50, 0.8, 50);
+    const left = wt.w >= 0 ? 50 : 50 - pct;
+    const cls = wt.w >= 0 ? "pos" : "neg";
+    return `<div class="weight-row" title="Sample ${wt.index + 1} · distance ${fmt(wt.dist, coordDigits())} · z ${fmt(wt.z, 2)}">
+      <span class="weight-id">#${wt.index + 1}</span>
+      <div class="weight-track"><span class="weight-zero"></span><div class="weight-bar ${cls}" style="left:${left}%;width:${pct}%"></div></div>
+      <span class="weight-val">${fmtSigned(wt.w, 3)}</span>
+    </div>`;
+  }).join("");
+  let meanRow = "";
+  if (meanWeight !== null) {
+    const pct = clamp((Math.abs(meanWeight) / maxAbs) * 50, 0.8, 50);
+    const left = meanWeight >= 0 ? 50 : 50 - pct;
+    const cls = meanWeight >= 0 ? "pos" : "neg";
+    meanRow = `<div class="weight-row mean-weight" title="Simple kriging weight assigned to the known mean: 1 − Σw">
+      <span class="weight-id">mean</span>
+      <div class="weight-track"><span class="weight-zero"></span><div class="weight-bar mean ${cls}" style="left:${left}%;width:${pct}%"></div></div>
+      <span class="weight-val">${fmtSigned(meanWeight, 3)}</span>
+    </div>`;
+  }
+  list.innerHTML = sampleRows + meanRow;
+  $("#weightsSummary").textContent = state.krigingType === "SK"
+    ? `Σw = ${fmt(r.sumW, 3)} · Σw⁺ = ${fmt(r.sumPositiveWeights, 3)} · mean = ${fmtSigned(meanWeight, 3)}`
+    : `Σw = ${fmt(r.sumW, 3)} · Σw⁺ = ${fmt(r.sumPositiveWeights, 3)}`;
+  $("#weightsCount").textContent = String(r.weights.length + (meanWeight !== null ? 1 : 0));
+}
+
+function renderDiagnostics() {
+  const body = $("#diagBody");
+  if (!body) return;
+  const r = targetResult;
+  const lag = state.krigingType === "OK" ? (r?.lagrange ?? null) : null;
+  const rows = [
+    ["Variance of Z*", r ? fmt(r.varEst, 2) : "—", "Variance of the estimated value itself (wᵀCw)."],
+    ["Number of neighbours", r ? String(r.n) : "—", "All retained samples are used, so this is the sample count."],
+    ["Mean distance", r ? fmt(r.meanDist, coordDigits()) : "—", "Average Euclidean distance from the centre to all samples."],
+    ["Sum of weights", r ? fmt(r.sumW, 3) : "—", "Weights sum to one for ordinary kriging."],
+    ["Sum of positive weights", r ? fmt(r.sumPositiveWeights, 3) : "—", "Sum of only the positive kriging weights."],
+    ["Weight of the mean", r && state.krigingType === "SK" ? fmt(1 - r.sumW, 3) : "—", "Simple kriging weight assigned to the known mean: 1 − Σw."],
+    ["Lagrange parameter", lag !== null ? fmt(lag, 3) : "—", "Signed Lagrange multiplier of the unbiasedness constraint (OK only)."],
+    ["Covariance of Z|Z*", r ? fmt(r.covZZ, 2) : "—", "Covariance between the true value and its estimate."],
+    ["Correlation of Z|Z*", r ? fmt(r.correlation, 3) : "—", "Correlation between the true value and its estimate."],
+    ["Slope of Z|Z*", r && r.slope !== null ? fmt(r.slope, 3) : "—", "Slope of the regression of Z on Z*."],
+    ["Covariance of Z1*|Z*", r ? fmt(r.varEst, 2) : "—", "In the univariate case this equals the variance of Z*."],
+    ["Kriging efficiency", r && r.ke !== null ? fmt(r.ke, 3) : "—", "Block kriging only: (BV − KV) / BV."],
+    ["C00 / Cvv", r ? fmt(r.c00, 2) : "—", "Target covariance. Cvv is used for block kriging."],
+    ["Block variance BV", r && r.bv !== null ? fmt(r.bv, 2) : "—", "Theoretical variance of the block grades, Cvv (block only)."]
+  ];
+  body.innerHTML = rows.map(([label, value, help]) => `
+    <tr title="${help}"><td>${label}<span class="info" aria-hidden="true">i</span></td><td>${value}</td></tr>`).join("");
+  $("#mathBtn").disabled = !r;
+}
+
+/* ------------------------------------------------------------------ */
+/* Variogram model inputs / handles                                   */
+/* ------------------------------------------------------------------ */
+
+function applyModelFromInputs() {
+  const n = Number($("#nuggetInput")?.value);
+  const s = Number($("#sillInput")?.value);
+  const a = Number($("#rangeInput")?.value);
+  const r = Number($("#ratioInput")?.value);
+  const ang = Number($("#angleInput")?.value);
+  if (Number.isFinite(n)) state.model.nugget = Math.max(0, n);
+  if (Number.isFinite(s)) state.model.sill = Math.max(0, s);
+  if (Number.isFinite(a)) state.model.range = Math.max(0.001, a);
+  if (Number.isFinite(r)) state.model.ratio = clamp(r, 0.05, 1);
+  if (Number.isFinite(ang)) state.model.angle = normalizeAngle(ang);
+  commitModelChange();
+}
+
+function onVarioPointerDown(ev) {
+  if (ev.button !== 0) return;
+  const canvas = $("#varioCanvas");
+  const rect = canvas.getBoundingClientRect();
+  const sx = ev.clientX - rect.left;
+  const sy = ev.clientY - rect.top;
+  const view = getVarioView(rect.width, rect.height);
+  const handle = nearestVarioHandle(sx, sy, view, 15);
+  if (!handle) return;
+  varioDrag = { kind: handle.kind, view, pointerId: ev.pointerId };
+  canvas.setPointerCapture(ev.pointerId);
+  canvas.style.cursor = "grabbing";
+  ev.preventDefault();
+}
+
+function onVarioPointerMove(ev) {
+  const canvas = $("#varioCanvas");
+  const rect = canvas.getBoundingClientRect();
+  const sx = ev.clientX - rect.left;
+  const sy = ev.clientY - rect.top;
+
+  if (!varioDrag) {
+    const view = getVarioView(rect.width, rect.height);
+    canvas.style.cursor = nearestVarioHandle(sx, sy, view, 15) ? "grab" : "default";
+    return;
+  }
+  if (ev.pointerId !== varioDrag.pointerId) return;
+  const view = varioDrag.view;
+  const model = modelParams();
+  const yValue = clamp(1 - (sy - view.pad.t) / view.pH, 0, 1) * view.yMax;
+  const xValue = clamp((sx - view.pad.l) / view.pW, 0, 1) * view.xMax;
+  if (varioDrag.kind === "nugget") {
+    state.model.nugget = clamp(yValue, 0, model.sill * 0.995);
+  } else if (varioDrag.kind === "sill") {
+    state.sillAuto = false;
+    state.model.sill = clamp(yValue, model.nugget + 1e-6, view.yMax * 0.995);
+  } else if (varioDrag.kind === "major") {
+    state.model.range = Math.max(0.001, xValue);
+  } else if (varioDrag.kind === "minor") {
+    state.model.ratio = clamp(xValue / Math.max(0.001, model.range), 0.05, 1);
+  }
+  commitModelChange({ lockedVarioView: view });
+  ev.preventDefault();
+}
+
+function onVarioPointerUp(ev) {
+  if (!varioDrag) return;
+  if (ev.pointerId !== varioDrag.pointerId) return;
+  const canvas = $("#varioCanvas");
+  try { canvas.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
+  varioDrag = null;
+  canvas.style.cursor = "default";
+  drawVariogram();
+}
+
+/* ------------------------------------------------------------------ */
+/* Angle dial                                                         */
+/* ------------------------------------------------------------------ */
+
+function angleFromDialPointer(ev) {
+  const canvas = $("#angleDial");
+  const rect = canvas.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const a = Math.atan2(-(ev.clientY - cy), ev.clientX - cx) * 180 / Math.PI;
+  return normalizeAngle(a);
+}
+function onAnglePointerDown(ev) {
+  if (ev.button !== 0) return;
+  if (modelParams().ratio >= 0.995) return;
+  angleDrag = { pointerId: ev.pointerId };
+  $("#angleDial").setPointerCapture(ev.pointerId);
+  state.model.angle = angleFromDialPointer(ev);
+  commitModelChange();
+  ev.preventDefault();
+}
+function onAnglePointerMove(ev) {
+  if (!angleDrag || ev.pointerId !== angleDrag.pointerId) return;
+  state.model.angle = angleFromDialPointer(ev);
+  commitModelChange();
+  ev.preventDefault();
+}
+function onAnglePointerUp(ev) {
+  if (!angleDrag || ev.pointerId !== angleDrag.pointerId) return;
+  try { $("#angleDial").releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
+  angleDrag = null;
+}
+
+/* ------------------------------------------------------------------ */
+/* Math dialog                                                        */
+/* ------------------------------------------------------------------ */
+
+function renderMathDialog() {
+  const content = $("#mathContent");
+  if (!content) return;
+  const r = targetResult;
+  const t = targetPoint();
+  if (!r) {
+    content.innerHTML = `<p class="hint">No kriging system is available. Add samples first.</p>`;
+    return;
+  }
+  const supportLabel = state.support === "block"
+    ? `block ${fmt(state.blockSizeX, 0)} × ${fmt(state.blockSizeY, 0)} · ${state.blockDisc}×${state.blockDisc} disc`
+    : "point";
+  $("#mathSub").textContent = `${state.krigingType === "OK" ? "Ordinary" : "Simple"} ${supportLabel} kriging · centre (${fmt(t.x, coordDigits())}, ${fmt(t.y, coordDigits())}) · ${r.n} samples`;
+  const n = r.weights.length;
+  const labels = r.weights.map(w => `#${w.index + 1}`);
+  let lhsHtml = "";
+  let rhsHtml = "";
+  if (n > 0 && r.matrix) {
+    const size = r.matrix.length;
+    const cols = size > n ? [...labels, "1"] : labels;
+    lhsHtml = `<div class="math-block">
+      <div class="math-block-title lhs">LHS · matrix A</div>
+      <div class="math-wrap"><table class="math-table"><thead><tr><th></th>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>`;
+    for (let i = 0; i < size; i++) {
+      const rowLabel = i < n ? labels[i] : "1";
+      lhsHtml += `<tr><th>${rowLabel}</th>`;
+      for (let j = 0; j < size; j++) {
+        const cls = size > n && (i === n || j === n) ? " class=\"constraint\"" : "";
+        lhsHtml += `<td${cls}>${fmt(r.matrix[i][j], 3)}</td>`;
+      }
+      lhsHtml += `</tr>`;
+    }
+    lhsHtml += `</tbody></table></div><div class="math-block-caption">Data-to-data covariance matrix${size > n ? ", with the extra OK row/column of ones" : ""}.</div></div>`;
+
+    rhsHtml = `<div class="math-block">
+      <div class="math-block-title rhs">RHS · vector b</div>
+      <div class="math-wrap"><table class="math-table math-rhs"><thead><tr><th></th><th>b</th></tr></thead><tbody>`;
+    for (let i = 0; i < size; i++) {
+      const rowLabel = i < n ? labels[i] : "1";
+      const cls = size > n && i === n ? " class=\"constraint\"" : "";
+      rhsHtml += `<tr><th>${rowLabel}</th><td${cls}>${fmt(r.rhs[i], 3)}</td></tr>`;
+    }
+    rhsHtml += `</tbody></table></div><div class="math-block-caption">Data-to-target covariance for each sample${size > n ? "; the final entry is the Σw = 1 constraint" : ""}.</div></div>`;
+  }
+  const solLines = [];
+  for (let i = 0; i < n; i++) solLines.push(`w${i+1} = ${fmt(r.solution[i], 5)}   (${labels[i]})`);
+  if (state.krigingType === "OK") solLines.push(`μ = ${fmt(r.solution[n], 5)}`);
+  const typeNote = state.krigingType === "OK"
+    ? "Ordinary kriging adds the unbiasedness constraint Σwᵢ = 1. The Lagrange parameter μ enforces it."
+    : `Simple kriging uses the known mean m = ${fmt(r.meanUsed ?? effectiveMean(), 2)} (sample mean) and has no weight constraint.`;
+  const sigmaFormula = state.krigingType === "OK"
+    ? "σ² = C₀₀ − Σᵢ wᵢCᵢ₀ − μ"
+    : "σ² = C₀₀ − Σᵢ wᵢCᵢ₀";
+  const zFormula = state.krigingType === "OK"
+    ? "Z* = Σᵢ wᵢ zᵢ"
+    : "Z* = m + Σᵢ wᵢ(zᵢ − m)";
+  const model = modelParams();
+  content.innerHTML = `
+    <p class="hint">${typeNote} The kriging system is <b>A λ = b</b>: the <b>LHS matrix A</b> contains data-to-data covariances, and the <b>RHS vector b</b> contains data-to-target covariances. Every retained sample is included.</p>
+    <div class="equation">${zFormula}
+${sigmaFormula}</div>
+    <h3>Kriging system</h3>
+    <div class="math-system">${lhsHtml}${rhsHtml}</div>
+    <div class="math-cols" style="margin-top:12px">
+      <div>
+        <div class="math-block-title">Solution · λ = A⁻¹b</div>
+        <div class="math-vector">${solLines.join("\n") || "No weights"}</div>
+      </div>
+      <div>
+        <div class="math-block-title">Result checks</div>
+        <div class="math-vector">C₀₀ = ${fmt(r.c00, 4)}
+ΣwᵢCᵢ₀ = ${fmt(r.covZZ, 4)}
+${state.krigingType === "OK" ? `μ = ${fmt(r.lagrange, 4)}` : `mean m = ${fmt(r.meanUsed ?? effectiveMean(), 4)}`}
+σ² = ${fmt(r.variance, 4)}</div>
+      </div>
+    </div>
+    <h3>Model &amp; anisotropy</h3>
+    <p class="hint">${model.kind} model: c₀ = ${fmt(model.nugget, 2)}, sill = ${fmt(model.sill, 2)}, major range a = ${fmt(model.range, 2)}, minor range a·ρ = ${fmt(minorRange(model), 2)}, orientation θ = ${fmt(model.angle, 1)}°. The covariance uses the anisotropic distance h* = √(u² + (v/ρ)²).${state.support === "block" ? ` Block support: ${fmt(state.blockSizeX, 0)} × ${fmt(state.blockSizeY, 0)}, discretized ${state.blockDisc} × ${state.blockDisc}.` : ""}</p>
+  `;
+}
+
+/* ------------------------------------------------------------------ */
+/* Export                                                             */
+/* ------------------------------------------------------------------ */
+
+function downloadBlob(filename, content, mime = "text/csv;charset=utf-8") {
+  const blob = content instanceof Blob ? content : new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function csvEscape(v) {
+  if (v === null || v === undefined) return "";
+  const s = String(v);
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function downloadCSV(filename, rows) {
+  const text = "\uFEFF" + rows.map(r => r.map(csvEscape).join(",")).join("\r\n");
+  downloadBlob(filename, text, "text/csv;charset=utf-8");
+}
+function timestampName() {
+  const d = new Date();
+  const p = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}`;
+}
+function exportDataCSV() {
+  const rows = [["id", "x", "y", "z"]];
+  state.data.forEach((d, i) => rows.push([i + 1, d.x, d.y, d.z]));
+  downloadCSV(`ez_kriging_samples_${timestampName()}.csv`, rows);
+  showToast("Sample data exported.", "success");
+}
+/* ------------------------------------------------------------------ */
+/* Toast / theme / reset                                              */
+/* ------------------------------------------------------------------ */
+
+function showToast(message, type = "info") {
+  const toast = $("#toast");
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = message;
+  toast.className = `toast visible ${type === "error" ? "error" : type === "success" ? "success" : ""}`;
+  toastTimer = setTimeout(() => toast.classList.remove("visible"), 2800);
+}
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  themeColorCache = null;
+  const picker = $("#themeSelect");
+  if (picker) picker.value = state.theme;
+}
+function setTheme(theme) {
+  if (!THEME_IDS.includes(theme) || theme === state.theme) return;
+  state.theme = theme;
+  applyTheme();
+  drawMap();
+  drawVariogram();
+  drawAngleDial();
+  saveStateSoon();
+  showToast(`${THEME_LABELS[theme]} theme applied.`);
+}
+function resetAll() {
+  if (!window.confirm("Reset the application? All samples will be removed.")) return;
+  try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+  state = deepClone(DEFAULTS);
+  state.theme = "gruvbox";
+  applyTheme();
+  resetWorld();
+  dataCov = null;
+  targetResult = null;
+  hoveredSample = -1;
+  mapDrag = null;
+  suppressMapClickUntil = 0;
+  varioDrag = null;
+  angleDrag = null;
+  renderDataTable();
+  renderDataSummary();
+  syncModelInputs();
+  syncKrigingUI();
+  rebuildAll();
+  showToast("Application reset — the map is empty.", "success");
+}
+
+/* ------------------------------------------------------------------ */
+/* Event binding                                                      */
+/* ------------------------------------------------------------------ */
+
+function bindEvents() {
+  $("#themeSelect")?.addEventListener("change", (ev) => setTheme(ev.target.value));
+  $("#helpBtn")?.addEventListener("click", () => $("#helpDialog")?.showModal());
+  $("#resetBtn")?.addEventListener("click", resetAll);
+  $("#clearBtn")?.addEventListener("click", clearAllSamples);
+  $("#exportDataBtn")?.addEventListener("click", exportDataCSV);
+
+  $("#dataTableBody")?.addEventListener("input", onTableInput);
+  $("#dataTableBody")?.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-action='delete']");
+    if (!btn) return;
+    const row = btn.closest("tr");
+    if (row) deleteSampleById(Number(row.dataset.id));
+  });
+
+  $$("#typeSeg button").forEach(btn => btn.addEventListener("click", () => {
+    state.krigingType = btn.dataset.value;
+    syncKrigingUI();
+    commitKrigingChange();
+  }));
+  $$("#supportSeg button").forEach(btn => btn.addEventListener("click", () => {
+    state.support = btn.dataset.value;
+    syncKrigingUI();
+    commitKrigingChange();
+  }));
+  $("#blockXSlider")?.addEventListener("input", (ev) => {
+    const v = Number(ev.target.value);
+    if (!Number.isFinite(v)) return;
+    state.blockSizeX = clamp(v, 1, blockLimit());
+    commitKrigingChange();
+  });
+  $("#blockYSlider")?.addEventListener("input", (ev) => {
+    const v = Number(ev.target.value);
+    if (!Number.isFinite(v)) return;
+    state.blockSizeY = clamp(v, 1, blockLimit());
+    commitKrigingChange();
+  });
+  $("#blockDiscSlider")?.addEventListener("input", (ev) => {
+    const v = Number(ev.target.value);
+    if (!Number.isFinite(v)) return;
+    state.blockDisc = clamp(Math.round(v), 1, 9);
+    commitKrigingChange();
+  });
+
+  $("#modelSelect")?.addEventListener("change", (ev) => {
+    state.model.kind = ev.target.value;
+    commitModelChange();
+  });
+  $$("#anisoSeg button").forEach(btn => btn.addEventListener("click", () => {
+    if (btn.dataset.mode === "iso") {
+      state.model.ratio = 1;
+      state.model.angle = 0;
+      commitModelChange();
+      showToast("Isotropic mode — one range handle.");
+    } else {
+      if (state.model.ratio >= 0.995) state.model.ratio = 0.5;
+      commitModelChange();
+      showToast("Anisotropic mode — minor range set to half the major range.");
+    }
+  }));
+  ["#nuggetInput", "#rangeInput", "#ratioInput", "#angleInput"].forEach(id => {
+    $(id)?.addEventListener("change", applyModelFromInputs);
+  });
+  $("#sillInput")?.addEventListener("change", () => {
+    state.sillAuto = false;
+    applyModelFromInputs();
+  });
+
+  const varioCanvas = $("#varioCanvas");
+  varioCanvas?.addEventListener("pointerdown", onVarioPointerDown);
+  varioCanvas?.addEventListener("pointermove", onVarioPointerMove);
+  varioCanvas?.addEventListener("pointerup", onVarioPointerUp);
+  varioCanvas?.addEventListener("pointercancel", onVarioPointerUp);
+
+  const dial = $("#angleDial");
+  dial?.addEventListener("pointerdown", onAnglePointerDown);
+  dial?.addEventListener("pointermove", onAnglePointerMove);
+  dial?.addEventListener("pointerup", onAnglePointerUp);
+  dial?.addEventListener("pointercancel", onAnglePointerUp);
+
+  const mapCanvas = $("#mapCanvas");
+  mapCanvas?.addEventListener("click", (ev) => {
+    if (ev.button !== 0) return;
+    if (performance.now() < suppressMapClickUntil) { suppressMapClickUntil = 0; return; }
+    const rect = mapCanvas.getBoundingClientRect();
+    const sx = ev.clientX - rect.left;
+    const sy = ev.clientY - rect.top;
+    const view = getMapView(rect.width, rect.height);
+    if (!insidePlot(sx, sy, view)) return;
+    const near = nearestSampleScreen(sx, sy, view, 12);
+    if (near >= 0) {
+      focusSampleValue(near);
+      showToast(`Sample ${near + 1} selected — edit its Z value.`);
+      return;
+    }
+    const p = screenToWorld(sx, sy, view);
+    addSampleAt(p.x, p.y);
+  });
+  mapCanvas?.addEventListener("contextmenu", (ev) => {
+    ev.preventDefault();
+    removeSampleAt(ev.clientX, ev.clientY);
+  });
+  mapCanvas?.addEventListener("pointerdown", (ev) => {
+    if (ev.button !== 0) return;
+    const rect = mapCanvas.getBoundingClientRect();
+    const sx = ev.clientX - rect.left;
+    const sy = ev.clientY - rect.top;
+    const view = getMapView(rect.width, rect.height);
+    if (!insidePlot(sx, sy, view)) return;
+    const near = nearestSampleScreen(sx, sy, view, 14);
+    if (near < 0) return;
+    const p = screenToWorld(sx, sy, view);
+    const d = state.data[near];
+    mapDrag = {
+      index: near,
+      pointerId: ev.pointerId,
+      offsetX: d.x - p.x,
+      offsetY: d.y - p.y,
+      startX: sx,
+      startY: sy,
+      moved: false
+    };
+    hoveredSample = near;
+    mapCanvas.setPointerCapture(ev.pointerId);
+    mapCanvas.style.cursor = "grabbing";
+    $("#mapTooltip")?.classList.remove("visible");
+    drawMap();
+  });
+  mapCanvas?.addEventListener("pointerup", (ev) => {
+    if (!mapDrag || ev.pointerId !== mapDrag.pointerId) return;
+    const index = mapDrag.index;
+    const moved = mapDrag.moved;
+    try { mapCanvas.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
+    mapDrag = null;
+    suppressMapClickUntil = performance.now() + 150;
+    if (moved) {
+      buildDataCovariance();
+      refreshTarget();
+      renderResults();
+      updateMapSub();
+      drawMap();
+      saveStateSoon();
+      showToast(`Sample ${index + 1} moved.`);
+    } else {
+      focusSampleValue(index);
+      showToast(`Sample ${index + 1} selected — edit its Z value.`);
+    }
+    mapCanvas.style.cursor = "crosshair";
+  });
+  mapCanvas?.addEventListener("pointercancel", (ev) => {
+    if (!mapDrag || ev.pointerId !== mapDrag.pointerId) return;
+    try { mapCanvas.releasePointerCapture(ev.pointerId); } catch { /* ignore */ }
+    mapDrag = null;
+    mapCanvas.style.cursor = "crosshair";
+    drawMap();
+  });
+  mapCanvas?.addEventListener("pointermove", (ev) => {
+    const rect = mapCanvas.getBoundingClientRect();
+    const sx = ev.clientX - rect.left;
+    const sy = ev.clientY - rect.top;
+    const view = getMapView(rect.width, rect.height);
+
+    if (mapDrag && ev.pointerId === mapDrag.pointerId) {
+      const p = screenToWorld(sx, sy, view);
+      const d = state.data[mapDrag.index];
+      if (!d) return;
+      if (Math.hypot(sx - mapDrag.startX, sy - mapDrag.startY) > 2) mapDrag.moved = true;
+      if (mapDrag.moved) {
+        d.x = roundTo(clamp(p.x + mapDrag.offsetX, view.wxmin, view.wxmax), 0.0001);
+        d.y = roundTo(clamp(p.y + mapDrag.offsetY, view.wymin, view.wymax), 0.0001);
+        updateSampleRowGeometry(mapDrag.index);
+        buildDataCovariance();
+        refreshTarget();
+        renderResults();
+        updateMapSub();
+        drawMap();
+        saveStateSoon();
+      }
+      mapCanvas.style.cursor = "grabbing";
+      $("#mapTooltip")?.classList.remove("visible");
+      ev.preventDefault();
+      return;
+    }
+
+    const near = nearestSampleScreen(sx, sy, view, 13);
+    if (near !== hoveredSample) {
+      hoveredSample = near;
+      if (!hoverRaf) {
+        hoverRaf = requestAnimationFrame(() => { hoverRaf = null; drawMap(); });
+      }
+    }
+    const tip = $("#mapTooltip");
+    if (!tip) return;
+    let html = "";
+    const tp = worldToScreen(targetPoint().x, targetPoint().y, view);
+    if (near >= 0) {
+      const d = state.data[near];
+      const centre = targetPoint();
+      const sampleDistance = dist2d(d.x, d.y, centre.x, centre.y);
+      html = `<b>Sample ${near + 1}</b><br>x ${fmt(d.x, coordDigits())} · y ${fmt(d.y, coordDigits())}<br>z ${fmt(d.z, 2)}<br>distance to estimate point <b>${fmt(sampleDistance, coordDigits())}</b><br><small>drag to move · right-click to remove</small>`;
+      mapCanvas.style.cursor = "grab";
+    } else if (insidePlot(sx, sy, view) && Math.hypot(tp.x - sx, tp.y - sy) < 18) {
+      html = `<b>Centre target</b><br>${targetResult ? `Z* ${fmt(targetResult.estimate, 2)}` : "add samples"}`;
+      mapCanvas.style.cursor = "crosshair";
+    } else if (insidePlot(sx, sy, view)) {
+      const p = screenToWorld(sx, sy, view);
+      html = `x ${fmt(p.x, coordDigits())} · y ${fmt(p.y, coordDigits())}`;
+      mapCanvas.style.cursor = "crosshair";
+    } else {
+      mapCanvas.style.cursor = "crosshair";
+    }
+    if (!html) { tip.classList.remove("visible"); return; }
+    tip.innerHTML = html;
+    const wrap = $("#mapWrap");
+    const wr = wrap.getBoundingClientRect();
+    const x = ev.clientX - wr.left;
+    const y = ev.clientY - wr.top;
+    const tw = tip.offsetWidth || 170;
+    const th = tip.offsetHeight || 42;
+    tip.style.left = `${clamp(x + 12, 8, Math.max(8, wr.width - tw - 18))}px`;
+    tip.style.top = `${clamp(y, th / 2 + 8, Math.max(th / 2 + 8, wr.height - th / 2 - 8))}px`;
+    tip.classList.add("visible");
+  });
+  mapCanvas?.addEventListener("pointerleave", () => {
+    $("#mapTooltip")?.classList.remove("visible");
+    if (hoveredSample !== -1) { hoveredSample = -1; drawMap(); }
+  });
+
+  $("#mathBtn")?.addEventListener("click", () => {
+    renderMathDialog();
+    $("#mathDialog")?.showModal();
+  });
+
+  $$("[data-close]").forEach(btn => btn.addEventListener("click", () => {
+    const d = document.getElementById(btn.dataset.close);
+    if (d) d.close();
+  }));
+  $$("dialog").forEach(d => d.addEventListener("click", (ev) => {
+    if (ev.target === d) d.close();
+  }));
+
+  const ro = new ResizeObserver(() => {
+    drawMap();
+    drawVariogram();
+    drawAngleDial();
+  });
+  ["#mapWrap", ".vario-chart-wrap", "#angleDial"].forEach(sel => {
+    const el = $(sel);
+    if (el) ro.observe(el);
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Initialisation                                                     */
+/* ------------------------------------------------------------------ */
+
+function init() {
+  loadState();
+  applyTheme();
+  resetWorld();
+  state.blockSizeX = clamp(state.blockSizeX, 1, 100);
+  state.blockSizeY = clamp(state.blockSizeY, 1, 100);
+  state.blockDisc = clamp(Math.round(state.blockDisc || 3), 1, 9);
+  state.model = normalizeModel(state.model);
+  updateAutoSill();
+  renderDataTable();
+  renderDataSummary();
+  syncModelInputs();
+  syncKrigingUI();
+  buildDataCovariance();
+  refreshTarget();
+  renderResults();
+  updateMapSub();
+  updateModelReadouts();
+  drawMap();
+  drawVariogram();
+  drawAngleDial();
+  bindEvents();
+
+  requestAnimationFrame(() => {
+    drawMap();
+    drawVariogram();
+    drawAngleDial();
+  });
+}
+
+init();
+})();
+</script>
+</body>
+</html>

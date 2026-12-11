@@ -1,0 +1,8 @@
+# Local reference material — not part of the web app
+*.zip
+*.exe
+*.pdf
+
+# OS files
+.DS_Store
+Thumbs.db
