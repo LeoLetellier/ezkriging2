@@ -490,6 +490,13 @@
   .var-item b{color:var(--text);font-weight:700}
   .var-item span{color:var(--muted)}
   .credits{font-size:10px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px;margin-top:14px;line-height:1.5}
+  .app-credit{
+    border:1px solid var(--line);border-radius:12px;background:var(--panel-2);
+    padding:10px 12px;font-size:10.5px;line-height:1.55;color:var(--muted);
+    grid-column:1 / -1;
+  }
+  .app-credit b{color:var(--text-2);font-weight:700}
+  .app-credit .app-credit-name{color:var(--accent)}
 
   .math-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);padding:10px}
   .math-system{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin:10px 0}
@@ -777,6 +784,11 @@
       </div>
       <div class="card-body"><table class="diag-table"><tbody id="diagBody"></tbody></table></div>
     </section>
+
+    <div class="app-credit">
+      <b>E{Z} Kriging II</b> is <span class="app-credit-name"><b>Roberto Rolo</b></span>'s modern web version of the original
+      <b>E{Z}-Kriging</b> by <b>Dennis Walvoort</b>.
+    </div>
 
   </aside>
 </main>

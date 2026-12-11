@@ -31,11 +31,11 @@
   - E{Z}-kriging.exe: the MS-Windows executable;
   - E{Z}-kriging.pdf: the user manual, which can be viewed in presentation mode.
   - README.md: this file
-  - index.html: a modern, self-contained browser edition (no installation or network access required).
+  - ezkriging2.html: a modern, self-contained browser edition (no installation or network access required).
 
 ## Modern web edition — E{Z} Kriging II
 
-`index.html` is a single-file, dependency-free modern adaptation of E{Z}-kriging. Open it directly in any modern browser. It starts with an empty map and always estimates at the **centre of the map**:
+`ezkriging2.html` is a single-file, dependency-free modern adaptation of E{Z}-kriging. Open it directly in any modern browser. It starts with an empty map and always estimates at the **centre of the map**:
 
   - left-click the map to add a sample, drag an existing sample to move it, right-click a sample to remove it, and edit the values in the table;
   - all sample markers share a single colour per theme, and the hover tooltip reports the sample's Euclidean distance to the estimate point;
@@ -52,6 +52,8 @@
   - a clear LHS/RHS presentation of the kriging system and sample CSV export.
 
 Model settings, theme and any current samples are saved locally in the browser. Use **Reset** to return to the empty initial state.
+
+This web edition is **Roberto Rolo**'s version of the original E{Z}-Kriging by **Dennis Walvoort**.
 
 **History**: The first version of E{Z}-kriging was developed in 2001 for the geostatistics course at Wageningen University. Since 2004, it used to be published on the former AI_GEOSTATS website, currently archived [here](https://web.archive.org/web/20241013080528/https:/wiki.52north.org/AI_GEOSTATS/SWEZKriging). Since 2026, it has a [DOI](https://doi.org/10.4121/8f7c64de-8fed-4d27-ba91-f0cc1509529d).
 
